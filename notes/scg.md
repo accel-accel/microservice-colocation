@@ -189,9 +189,11 @@ graph LR
 
 | 节点 | 服务 | CPU |
 |---|---|---|
-| w1 | frontend、locust、productcatalog、currency、cart、redis-cart、recommendation、ad、shipping | 1270m（其中 locust 300m） |
+| w1 | 8 个服务 + locust：frontend、productcatalog、currency、cart、redis-cart、recommendation、ad、shipping，外加 locust | 1270m = 8 个服务 970m + locust 300m |
 | w2 | checkout、payment、email | 300m |
 | w3 | 空 | 0 |
+
+注意：w1 的 1270m 包含 locust 的 300m。它和第 3 节"11 个服务合计 1270m"数值相同，只是巧合，两者统计的对象不同。
 
 理由：BrowseProduct 的 7 个服务和 13 次调用全部在 w1 上；shipping 也放在 w1，所以 ViewCart 同样完全不跨节点。
 

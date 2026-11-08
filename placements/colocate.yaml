@@ -1,0 +1,15 @@
+# colocate (option B, see notes/scg.md section 4.1)
+# Format: <deployment name>: <exp-node label value>   (namespace: boutique)
+# w1: BrowseProduct + ViewCart subgraphs fully on one node; w3 intentionally empty.
+frontend: w1
+locust: w1
+productcatalogservice: w1
+currencyservice: w1
+cartservice: w1
+redis-cart: w1
+recommendationservice: w1
+adservice: w1
+shippingservice: w1
+checkoutservice: w2
+paymentservice: w2
+emailservice: w2

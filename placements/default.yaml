@@ -1,0 +1,15 @@
+# default: fixed snapshot of notes/placement-default.txt (2026-11-06T05:48:55Z).
+# Format: <deployment name>: <exp-node label value>   (namespace: boutique)
+# Deviation from snapshot: locust follows frontend (w2); the old loadgenerator was on w3.
+adservice: w1
+emailservice: w1
+frontend: w2
+productcatalogservice: w2
+currencyservice: w2
+checkoutservice: w2
+redis-cart: w2
+locust: w2
+cartservice: w3
+paymentservice: w3
+recommendationservice: w3
+shippingservice: w3

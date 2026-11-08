@@ -145,3 +145,69 @@
 - 输出：notes/scg.md（调用表、3 个子图、整体图、顶点权重、colocate A/B 两个选项、spread 草案）。
 - 本阶段没有改动集群，没有安装 pymetis。
 
+- 阶段 1 已提交：commit `6fc5029`（未 push）。
+
+## 阶段 2：放置机制（任务 3）
+
+### 2.1 节点标签（用户已确认）
+- 确认 context 为 `kind-colocation` 后执行：
+  - `kubectl label node colocation-worker exp-node=w1`
+  - `kubectl label node colocation-worker2 exp-node=w2`
+  - `kubectl label node colocation-worker3 exp-node=w3`
+- 用 `kubectl get nodes -L exp-node` 检查：worker=w1、worker2=w2、worker3=w3，control-plane 没有这个标签。
+- 只改了节点元数据，没有 Pod 被重启或迁移。
+
+### 2.2 放置配置说明
+- `placements/default.yaml` 是对 notes/placement-default.txt 那一次默认调度结果（2026-11-06T05:48:55Z）的**固定快照**，作为基线。之后由 nodeAffinity 强制执行，不再交给调度器决定。
+- locust 按"与 frontend 同节点"的约束放在 w2；快照中原 loadgenerator 在 w3，这里有意偏离快照。
+- scg.md 修正：colocate 的 w1 写成"8 个服务 + locust"，1270m 包含 locust 的 300m；和"11 个服务合计 1270m"数值相同只是巧合。
+
+### 2.3 文件已写好（还没有 apply）
+- placements/default.yaml、colocate.yaml、spread.yaml：每个文件 12 项（11 个 Deployment + locust），名字和集群里的 Deployment 一致（不含 loadgenerator）。
+  - default：w1 2 项 / w2 6 项 / w3 4 项
+  - colocate：w1 9 项 / w2 3 项
+  - spread：w1 2 项 / w2 3 项 / w3 7 项
+- k8s/apply-placement.sh、verify-placement.sh、reset-placement.sh：`bash -n` 语法检查通过（bash 5.3.9；本机没有 shellcheck）。
+- 只读测试 verify（只用 kubectl get）：
+  - `verify-placement.sh placements/default.yaml`：11 项 OK，locust SKIP，`VERIFY OK`，exit=0。说明当前集群和默认快照一致。
+  - `verify-placement.sh placements/spread.yaml`：frontend、recommendation、productcatalog、currency、email、ad 共 6 项 FAIL，`VERIFY FAILED`，exit=1。这符合预期，说明不符时脚本能正确报错。
+
+### 2.4 脚本行为说明（应用前已向用户说明）
+- patch 方式：`kubectl patch --type=merge`，补丁内容是 `spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions = [{key: exp-node, operator: In, values: [wX]}]`。
+  - JSON merge patch 对对象是逐键合并，对数组是整体替换。所以 nodeSelectorTerms 每次都会被整块替换成单个条件，重复 apply 不会累积旧条件。affinity 下面其他键（podAffinity 等）会保留。
+  - 应用前已核对：12 个 Deployment 的 affinity 全部为空，不会和已有规则冲突。
+- rollout：每个 Deployment 都执行 `kubectl rollout status --timeout=300s`（可用环境变量 ROLLOUT_TIMEOUT 覆盖），超时后脚本因 `set -e` 立即失败退出。
+- 冒烟测试访问方式：不用 port-forward。用 `docker exec colocation-worker curl http://10.96.247.18<path>`，在节点容器里直接访问 frontend 的 ClusterIP（10.96.247.18:80），由 kube-proxy 转发到当前的 frontend Pod。
+  - ClusterIP 在 Pod 重建后不变，所以每次 apply 后不需要重新建立连接。
+  - port-forward 会绑定到某个具体 Pod，Pod 被替换后就断开，这里不适用。
+
+### 2.5 spread（2026-11-08T09:23:13Z – 09:23:46Z）
+- `free -h`：available 4.8Gi。
+- `./k8s/apply-placement.sh placements/spread.yaml`：exit=0，11 个 Deployment 已 patch，locust SKIP，全部 rollout 成功，用时约 33 秒。原始输出在 results/placement/apply-spread.log。
+- apply 后 15 秒，`kubectl get pods -n boutique -o wide` 的输出：
+
+```
+NAME                                     READY   STATUS    RESTARTS   AGE   IP            NODE
+adservice-67c7c54cfd-fngch               1/1     Running   0          51s   10.244.2.13   colocation-worker3
+cartservice-585db78699-nmb69             1/1     Running   0          52s   10.244.2.7    colocation-worker3
+checkoutservice-58bd6bbbbc-ws87v         1/1     Running   0          53s   10.244.3.8    colocation-worker2
+currencyservice-f9857bcf8-9q87c          1/1     Running   0          52s   10.244.2.9    colocation-worker3
+emailservice-55ffd95db-v9ttc             1/1     Running   0          51s   10.244.2.12   colocation-worker3
+frontend-8f8d4d5d7-tlqwq                 1/1     Running   0          53s   10.244.1.4    colocation-worker
+paymentservice-66778bb594-mgm7r          1/1     Running   0          51s   10.244.2.11   colocation-worker3
+productcatalogservice-655b997d4-mlvc8    1/1     Running   0          52s   10.244.2.8    colocation-worker3
+recommendationservice-58d666889c-x24pz   1/1     Running   0          52s   10.244.3.10   colocation-worker2
+redis-cart-bddb4986c-c5ddl               1/1     Running   0          52s   10.244.3.9    colocation-worker2
+shippingservice-6665b7555d-9t8ld         1/1     Running   0          52s   10.244.2.10   colocation-worker3
+```
+
+  （省略了 NOMINATED NODE 和 READINESS GATES 两列，它们全是 `<none>`。完整输出在 results/placement/pods-spread.txt。）
+- `./k8s/verify-placement.sh placements/spread.yaml`：11 项 OK，locust SKIP，`VERIFY OK`，exit=0。
+- 冒烟测试（经 ClusterIP，从 colocation-worker 访问）：
+  - `/`：200，1.409s（第一次请求）
+  - `/product/OLJCESPC7Z`：200，0.309s
+  - `/cart`：200，0.231s
+  - frontend 最近 2 分钟日志中 error 为 0 条。
+- 应用后 `free -h`：available 4.9Gi。
+- 下一步 colocate 和 reset 等用户确认后再执行。
+

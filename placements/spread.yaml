@@ -1,0 +1,15 @@
+# spread (see notes/scg.md section 4.2)
+# Format: <deployment name>: <exp-node label value>   (namespace: boutique)
+# Every call edge except locust->frontend crosses nodes.
+frontend: w1
+locust: w1
+checkoutservice: w2
+redis-cart: w2
+recommendationservice: w2
+cartservice: w3
+productcatalogservice: w3
+currencyservice: w3
+shippingservice: w3
+paymentservice: w3
+emailservice: w3
+adservice: w3
