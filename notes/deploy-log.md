@@ -204,3 +204,18 @@ docker compose --profile load logs --no-log-prefix loadgenerator > /tmp/lg.log  
 | colocation-worker | adservice、emailservice |
 | colocation-worker2 | frontend、productcatalogservice、currencyservice、checkoutservice、redis-cart |
 | colocation-worker3 | cartservice、paymentservice、recommendationservice、shippingservice、loadgenerator |
+
+## 宿主机重启后的注意事项（2026-11-08 补充）
+kind 节点是 Docker 容器，宿主机重启后集群会自动起来，但**不一定都能正常工作**。2026-11-08 宿主机重启后，因为 `fs.inotify.max_user_instances=128`（Ubuntu 默认值），worker2 和 control-plane 上的 kube-proxy 一直崩溃（`fsnotify watcher init: too many open files`）。结果 Service/DNS 失效，frontend 首页等 10 秒后返回 500（详见 notes/task3-4-log.md 阶段 0.5）。
+
+已持久化修复：`/etc/sysctl.d/99-kind-inotify.conf`（`max_user_instances=512`、`max_user_watches=524288`）。以后每次重启宿主机后都检查一遍：
+```bash
+sysctl fs.inotify.max_user_instances fs.inotify.max_user_watches   # 应为 512 / 524288
+kubectl -n kube-system get pods -o wide        # kube-proxy x4、coredns x2 都应为 1/1 Running，RESTARTS 不再增加
+kubectl -n boutique get pods -o wide           # 全部 Ready；放置可能会变，和 placement-default.txt 对比一下
+kubectl -n boutique get deploy loadgenerator   # 实验期间应为 0/0
+docker exec colocation-worker curl -s -o /dev/null -w '%{http_code} %{time_total}\n' \
+  http://$(kubectl -n boutique get svc frontend -o jsonpath='{.spec.clusterIP}')/
+```
+如果 kube-proxy 还在崩溃：先确认上面的 sysctl 值已生效，再执行 `kubectl -n kube-system delete pod -l k8s-app=kube-proxy` 让它们重建（DaemonSet 会自动重建）。另外，需要联网的操作仍然要先确认 FlClash 的 TUN 是开着的（见上文）。
+

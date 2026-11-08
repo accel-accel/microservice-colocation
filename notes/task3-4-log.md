@@ -1,0 +1,131 @@
+# 任务 3 + 4 日志：协同放置实验
+
+## 阶段 0：环境检查（只读）— 2026-11-08 08:20–08:27 UTC（16:20–16:27 +08）
+
+### 节点
+| 节点 | 标签 | InternalIP | podCIDR | allocatable |
+|---|---|---|---|---|
+| colocation-control-plane | （control-plane） | 172.21.0.4 | 10.244.0.0/24 | 32 CPU / 14987540Ki |
+| colocation-worker | colocation/worker=w1 | 172.21.0.5 | 10.244.1.0/24 | 32 CPU / 14987540Ki |
+| colocation-worker2 | colocation/worker=w2 | 172.21.0.3 | 10.244.3.0/24 | 32 CPU / 14987540Ki |
+| colocation-worker3 | colocation/worker=w3 | 172.21.0.2 | 10.244.2.0/24 | 32 CPU / 14987540Ki |
+
+- K8s v1.37.0，containerd 2.3.4，内核 7.0.0-42-generic（deploy-log 中记录的是 -38，宿主机内核已经升级过）
+- 注意：worker2 的 podCIDR 是 10.244.**3**.0/24，worker3 的是 10.244.**2**.0/24（和节点编号不对应，做 tc 过滤时要用实际值）
+- 已有标签 `colocation/worker=w1|w2|w3`（来自 kind-config.yaml）；还**没有** `exp-node` 标签
+- allocatable 显示的是整台宿主机的资源（32 核 / 14 GiB）。kind 节点之间没有硬隔离，4 个节点共用这些资源
+
+### 当前放置（与 placement-default.txt 一致）
+| 节点 | 服务 |
+|---|---|
+| colocation-worker (w1) | adservice、emailservice |
+| colocation-worker2 (w2) | frontend、productcatalogservice、currencyservice、checkoutservice、redis-cart |
+| colocation-worker3 (w3) | cartservice、paymentservice、recommendationservice、shippingservice、loadgenerator |
+
+所有 Deployment 都没有设置 affinity。
+
+### resources（来自 Deployment spec）
+| 服务 | CPU req | Mem req | CPU lim | Mem lim |
+|---|---|---|---|---|
+| adservice | 200m | 180Mi | 300m | 300Mi |
+| cartservice | 200m | 64Mi | 300m | 128Mi |
+| checkoutservice | 100m | 64Mi | 200m | 128Mi |
+| currencyservice | 100m | 64Mi | 200m | 128Mi |
+| emailservice | 100m | 64Mi | 200m | 128Mi |
+| frontend | 100m | 64Mi | 200m | 128Mi |
+| paymentservice | 100m | 64Mi | 200m | 128Mi |
+| productcatalogservice | 100m | 64Mi | 200m | 128Mi |
+| recommendationservice | 100m | 220Mi | 200m | 450Mi |
+| redis-cart | 70m | 200Mi | 125m | 256Mi |
+| shippingservice | 100m | 64Mi | 200m | 128Mi |
+| **合计（11 个服务，不含 loadgenerator）** | **1270m** | **1172Mi** | | |
+| loadgenerator | 300m | 256Mi | 500m | 512Mi |
+
+当前各节点已分配的 requests（kubectl describe nodes）：control-plane 950m/290Mi，worker 400m/294Mi，worker2 570m/506Mi，worker3 900m/718Mi。
+11 个服务全部放到一个节点上也只要 1.27 CPU / 1.15 GiB requests，远小于 allocatable，所以从调度器的角度看，任何分组都放得下。
+
+### tc
+- 4 个节点容器里都有 `/usr/sbin/tc`（iproute2-6.15.0），可以直接用 `docker exec <node> tc ...`，**不需要** nsenter
+- 备选：宿主机有 `/usr/bin/nsenter`，但 `sudo` 需要输入密码（`sudo -n true` 失败），所以备选方案要你手动输密码
+- 当前所有节点的 qdisc 都是默认的 `noqueue`，没有残留的 netem
+- 节点 PID（nsenter 备选用，重启后会变）：control-plane 4268，worker 4328，worker2 4068，worker3 4009
+
+### loadgenerator 镜像
+- 3 个 worker 上都有 `us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo/loadgenerator:v0.10.7`（ID 370e360b0cb54，140MB）
+- ENTRYPOINT：`/bin/sh -c 'locust --host="http://${FRONTEND_ADDR}" --headless -u "${USERS:-10}" -r "${RATE:-1}" 2>&1'`，WorkingDir `/loadgen`
+- 镜像里有 `/usr/local/bin/locust`，版本 locust 2.43.0（dist-info），Python 3.14.7
+- 复用这个镜像时要覆盖 `command`（ENTRYPOINT 是 shell 形式），同时用 ConfigMap 挂载我们自己的 locustfile
+
+### git
+- `main` 分支，与 origin/main 同步，工作区干净；最新提交 0d42575
+- microservices-demo 在 c7cb6d5b，工作区干净
+
+### ⚠️ 发现的问题：集群 Service 网络部分失效（阻塞后续阶段）
+1. **loadgenerator 现在 replicas=1，不是 0**（Deployment generation 1，spec.replicas=1）。Pod `kkt97` 处于 `Init:CrashLoopBackOff`（STATUS 显示 Unknown/0/1）：init 容器 frontend-check 用 wget 访问 `frontend:80` 一直失败
+2. **kube-proxy 在 2 个节点上崩溃循环**：`kube-proxy-2fn29`（worker2）、`kube-proxy-bn5fx`（control-plane）都已重启 330 次，状态 Error。worker2 上 crictl logs 的报错：
+   `"command failed" err="failed complete: fsnotify watcher init: too many open files"`
+   worker2 的 nft 规则里没有任何 KUBE-SVC 链
+3. **后果**：
+   - CoreDNS（2 个 Pod 都在 control-plane 上）0/1 Ready：`dial tcp 10.96.0.1:443: i/o timeout`，`Plugins not ready: "kubernetes"`
+   - frontend 在 worker2 上，没法通过 ClusterIP 访问下游。直连 Pod IP 时 `/_healthz` 返回 200，但 `GET /` 返回 **500**，日志：`could not retrieve currencies: rpc error: code = Canceled`，耗时 10002–10012 ms
+   - 从 worker 访问 ClusterIP `10.96.247.18:80` 和 NodePort `172.21.0.5:31800` 都超时（HTTP 000）
+4. **根因判断**：宿主机 `fs.inotify.max_user_instances = 128`（Ubuntu 默认值）。kind 官方文档 "Known Issues → Pod errors due to too many open files" 说的就是这个问题，所有节点容器共用宿主机内核的这个上限。宿主机 uptime 3:47，所有 Pod 都在约 3h46m 前重启过（RESTARTS=3），说明宿主机重启过，集群重启后 kube-proxy 抢不到 inotify 实例
+5. **建议修复（需要 sudo，请你手动执行）**：
+   ```bash
+   sudo sysctl fs.inotify.max_user_instances=512
+   sudo sysctl fs.inotify.max_user_watches=524288
+   # 持久化
+   echo -e 'fs.inotify.max_user_instances=512\nfs.inotify.max_user_watches=524288' | sudo tee /etc/sysctl.d/99-kind-inotify.conf
+   ```
+   改完后 kube-proxy 会在下一次 CrashLoop 退避结束时自动重启成功（退避上限 5 分钟）。也可以由我执行 `kubectl -n kube-system delete pod kube-proxy-2fn29 kube-proxy-bn5fx` 让它们立即重建（DaemonSet 会自动重建，不会删除集群）
+6. 修复后还要：把 loadgenerator 缩到 0（`kubectl -n boutique scale deploy/loadgenerator --replicas=0`）。这一步需要你确认，因为它会改动集群状态
+
+### 内存
+`free -h`（08:21 UTC）：total 14Gi，used 9.8Gi，available **4.5Gi**，swap 已用 1.2/4.0Gi
+
+## 阶段 0.5：修复 kube-proxy / Service 网络 — 2026-11-08 08:31–08:35 UTC
+
+### 故障原因
+- 宿主机重启后（uptime 约 3h47m），kind 集群跟着一起重启。宿主机 `fs.inotify.max_user_instances` 是 Ubuntu 默认的 128，4 个节点容器共用这个上限
+- kube-proxy 启动时要创建 fsnotify watcher，抢不到 inotify 实例就会退出（`fsnotify watcher init: too many open files`）。worker2 和 control-plane 上的 kube-proxy 因此崩溃循环了 330 次
+- 这两个节点上的 Service 转发规则没有写入，导致：
+  - CoreDNS（2 个 Pod 都在 control-plane 上）连不上 10.96.0.1:443，状态 0/1
+  - frontend（在 worker2 上）调用 currencyservice 超时，`GET /` 等 10 秒后返回 500
+  - loadgenerator 的 init 检查一直失败
+
+### 修复
+1. 用户执行（sudo）：`sysctl fs.inotify.max_user_instances=512`、`fs.inotify.max_user_watches=524288`，并写入 `/etc/sysctl.d/99-kind-inotify.conf` 持久化。
+   核实：`sysctl` 显示 512 / 524288；conf 文件的属主是 root，时间 Nov 8 16:30
+2. 08:31:01Z 执行 `kubectl -n kube-system delete pod kube-proxy-2fn29 kube-proxy-bn5fx`，DaemonSet 重建出 `kube-proxy-rjnh4`（worker2）和 `kube-proxy-ggwm9`（control-plane）
+3. 同时执行 `kubectl -n boutique scale deploy/loadgenerator --replicas=0`，loadgenerator 现在是 0/0
+
+### 验证
+| 检查项 | 结果 |
+|---|---|
+| kube-proxy | 4 个都是 1/1 Running。新建的 2 个从 08:31:02 观察到 08:32:48Z（约 1 分 46 秒），RESTARTS 一直是 0；约 3 分钟时再看仍是 0。日志显示 "Caches are synced" |
+| CoreDNS | 删除 kube-proxy 后 15 秒内两个都恢复到 1/1 Ready，**没有**执行 rollout restart；最近 2 分钟日志里 ERROR 数为 0 |
+| DNS | 在 w2 上起一个临时 busybox Pod（复用本地已有的 busybox 镜像），执行 `nslookup currencyservice.boutique.svc.cluster.local`，解析结果 10.96.51.97（服务器 10.96.0.10）；临时 Pod 已删除 |
+| boutique Pod | 11 个 Deployment 都是 1/1 Available，loadgenerator 0/0 |
+| frontend（从 worker 访问 ClusterIP 10.96.247.18） | `GET /` 3 次：200 / 1.356s（第一次，冷启动）、200 / 0.089s、200 / 0.007s |
+| NodePort 172.21.0.5:31800 | 从 worker2 访问 200 / 0.049s，从 worker3 访问 200 / 0.007s |
+| 其他页面 | `/product/OLJCESPC7Z` 200 / 0.369s，`/cart` 200 / 0.238s |
+| frontend 日志 | 最近 1 分钟 error 数为 0 |
+| 放置 | 和 placement-default.txt 逐项对比（diff），11 个服务完全一致（loadgenerator 已缩到 0，不在对比范围内） |
+
+当前放置：
+| 节点 | 服务 |
+|---|---|
+| colocation-worker (w1) | adservice、emailservice |
+| colocation-worker2 (w2) | frontend、productcatalogservice、currencyservice、checkoutservice、redis-cart |
+| colocation-worker3 (w3) | cartservice、paymentservice、recommendationservice、shippingservice |
+
+`free -h`（08:32 UTC）：available 4.4Gi，swap 已用 1.2/4.0Gi
+
+### 操作事故（已核实无影响）
+第一次用 heredoc 写本日志时，命令被当成一整段字符串传给了终端。文本里用反引号括起来的片段被 shell 当成命令执行，包括 `kubectl -n kube-system delete pod -l k8s-app=kube-proxy`。事后核实：
+- 两个日志文件都没有被写入
+- kube-proxy 的 Pod 年龄是 3m5s / 2d3h，没有被再次删除
+- loadgenerator 仍是 0/0，`git status` 只有 task3-4-log.md 这一个新文件
+
+之后改用 editor 工具写文件，不再用 shell heredoc 写包含反引号的文本。
+
