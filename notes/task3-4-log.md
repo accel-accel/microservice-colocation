@@ -129,3 +129,19 @@
 
 之后改用 editor 工具写文件，不再用 shell heredoc 写包含反引号的文本。
 
+
+## 阶段 1：手工构建 SCG（2026-11-08）
+
+- 已提交阶段 0 commit `2d1c252`（未 push）。
+- 源码静态分析：frontend/main.go（路由）、frontend/rpc.go、frontend/handlers.go、checkoutservice/main.go、recommendation_server.py、cartservice RedisCartStore.cs / Startup.cs、locustfile.py、products.json（9 个商品）。
+- 核实的要点：
+  - EmptyCartAsync 只有 1 次 SET（RedisCartStore.cs:75），没有 GET。
+  - locustfile 的 checkout() 先调用 addToCart()（:58-59）。
+  - setCurrencyHandler 不调用任何 RPC。
+  - checkout 调用 Convert 的位置在 :302（运费）和 :348（每个条目）。
+- 结果：BrowseProduct 7 个服务 / 13 次调用；ViewCart 7 个服务；Checkout 序列涉及 11 个服务。
+- 论文写的是 6/6/11，用户已对照论文 PDF 核对。差异来自计数口径：论文按 README 口径，11 个服务含 loadgenerator、不含 redis-cart；本文档把 redis-cart 算作顶点。
+- 用户确认：colocate 选方案 B（shipping 放 w1）；ViewCart 单跑时 k=0，Checkout 单跑时 k=1；阶段 2 增加 placements/default.yaml 作为基线（按 placement-default.txt）。
+- 输出：notes/scg.md（调用表、3 个子图、整体图、顶点权重、colocate A/B 两个选项、spread 草案）。
+- 本阶段没有改动集群，没有安装 pymetis。
+
