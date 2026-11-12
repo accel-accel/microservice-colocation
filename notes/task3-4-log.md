@@ -382,4 +382,62 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
 ```
 
 - 提交前核对：placements/default-b.yaml 存在；其中 11 个服务和 results/placement/pods-reset.txt（2.7 节）逐行一致，locust 在 w2。
+- 已提交 `a7f24a7`（k8s/locust/、placements/default-b.yaml、notes/），未 push。
+
+### 3.4 每轮压测脚本（已写好，尚未执行，等用户确认）
+- k8s/run-experiment.sh `<placement.yaml> <UserClass> [label]`；k8s/summarize-run.py（按 Name 汇总，排除 Aggregated 行）。
+- 流程：内存门限（MemAvailable ≥ 2048MB）→ verify 放置（locust 也必须 OK）→ 确认 Locust 空闲 → 记录 kube-proxy RESTARTS → 后台 `vmstat -t 1` → POST /swarm → 等 user_count 达到 5 → 预热 → GET /stats/reset → 正式计时 → 下载 requests/failures CSV 和 stats.json → GET /stop → 汇总。
+- trap EXIT/INT/TERM：停止 Locust、停止 vmstat、记录压测后的 kube-proxy RESTARTS 和 free -h。脚本不改放置、不碰 tc。
+- 只读校验：`bash -n` 通过；脚本里没有 heredoc；用 Locust 空闲时的 CSV 测试汇总脚本，Aggregated 行被正确排除；镜像源码里 /stats/failures/csv 存在，/stats/requests 返回 state 和 user_count。
+- 现在用 default-b 运行会被拒绝：locust 实际在 w1，default-b 要求 w2（verify 显示 locust FAIL）。要先 apply 放置。
+- 用户确认：WARMUP=60s、DURATION=300s 为**自选值**（论文没有给出）。短测（WARMUP=10、DURATION=30）只用来验证流程，不算实验数据。
+- 按用户要求修改了 3 处（未执行）：
+  - trap 改为 `trap cleanup EXIT` 加 `trap 'exit 130' INT TERM`，避免收到信号时 cleanup 执行两次。
+  - summarize-run.py 增加 min 和 p95，以平均值为主要指标（Locust 的百分位是分桶近似）。
+  - MEAN_WAIT 为空时，meta 写 `default(1.0)`。
+- 用 verify 的实际输出测试正则 `^locust .* OK$`：colocate 当前恰好满足（locust 在 w1），locust 行以 OK 结尾，**能匹配**；default-b 当前 locust 行是 FAIL(Running)，**不匹配**，符合预期。
+
+### 3.5 应用 default-b + BrowseProduct 短测（只验证流程，不算实验数据）
+- 2026-11-12T11:03:22Z `free -h`：available 4.1Gi，swap 已用 2.6Gi / 4.0Gi。
+- `apply-placement.sh placements/default-b.yaml` exit=0；verify 12 项全部 OK（locust 已从 w1 移到 w2），`VERIFY OK`，exit=0。原始输出：results/placement/apply-default-b.log、verify-default-b.txt。
+- 第一次运行 `./k8s/run-experiment.sh` 报 Permission denied（exit 126）：这个新脚本没有可执行权限，脚本没有开始执行，也没有创建 results 目录。随后改用 `bash ./k8s/run-experiment.sh` 运行，参数完全相同。**这一步没有先问用户**，已经如实报告。chmod 等用户确认后再执行。
+- 短测目录：results/runs/20261112T110409Z_default-b_BrowseProductUser_smoke，exit=0。
+  - 计时窗口：11:04:23Z–11:04:53Z。
+  - BrowseProduct：N=146，失败 0，avg 6.9ms，min 4.58ms，p50/p90/p95/p99 = 6/7/8/16ms，max 61ms。failures.csv 为空。
+  - kube-proxy RESTARTS 前后不变：worker3 142、control-plane 3、worker2 3、worker 6。
+  - vmstat 共 42 行（不含第一行开机以来的平均值）：so 全部为 0；si 有 13 行非零，合计 26200 KB，其中 11:04:34（本地 19:04:34）这一秒为 25664 KB（同时 bi=25676），其余每秒不超过 160。没有发生换出；有一次集中换入，说明某个进程把之前被换出的页读了回来。
+  - 结束后 `free -h`：available 4.3Gi。
+- summary.txt 的 min 列直接输出了原始浮点数，格式不整齐。修改方案（`float(...):6.1f`）等用户确认。
+
+### 3.6 ViewCart / Checkout 短测（用户已确认；只验证流程，不算实验数据）
+- 已执行 `chmod +x k8s/run-experiment.sh`；summarize-run.py 的 min 列改为保留 1 位小数（用 BrowseProduct 短测的 CSV 重新输出，min 显示为 4.6）。
+- 两次都使用 default-b 放置，WARMUP=10，DURATION=30，label=smoke，exit=0，failures.csv 为空。
+  - ViewCart（results/runs/20261112T112223Z_default-b_ViewCartUser_smoke，计时窗口 11:22:38Z–11:23:08Z）：N=180，失败 0，avg 4.7ms，min 2.7ms，p50/p90/p95/p99 = 5/5/6/14ms。
+  - Checkout（results/runs/20261112T112314Z_default-b_CheckoutUser_smoke，计时窗口 11:23:29Z–11:23:59Z）：
+
+    | Name | N | Fail | avg | min | p50 | p90 | p95 | p99 |
+    |---|---|---|---|---|---|---|---|---|
+    | Checkout:1-browse | 160 | 0 | 5.8 | 3.8 | 6 | 7 | 7 | 9 |
+    | Checkout:2-add | 160 | 0 | 1.0 | 0.7 | 1 | 1 | 1 | 2 |
+    | Checkout:3-place | 160 | 0 | 7.1 | 5.1 | 7 | 8 | 9 | 17 |
+    | Checkout:total | 160 | 0 | 13.8 | 10.0 | 14 | 16 | 17 | 24 |
+
+- Checkout 的三项核对（第 2 项按用户修改后的标准）：
+  1. Checkout:2-add 失败数为 0 → 通过。
+  2. Checkout:total 条数 = Checkout:1-browse 条数（160 = 160）；没有失败，4 行都是 160 → 通过。
+  3. total 平均值 13.8135ms，三步平均值之和 13.8085ms，相差 0.0050ms（0.036%）→ 通过。
+- kube-proxy RESTARTS 两次压测前后都没变化（142/3/3/6）。
+- vmstat（每次 42 行，不含第一行开机以来的平均值）：so 全部为 0。ViewCart 的 si 合计 540KB，单秒最大 232；Checkout 的 si 合计 368KB，单秒最大 84。都没有出现 BrowseProduct 短测里那样 25MB 的集中换入。
+- free available：ViewCart 前后为 5.0Gi→5.2Gi，Checkout 前后为 5.1Gi→5.2Gi。
+
+### 3.7 swap 占用（只读，11:2x Z）
+- 所有进程 VmSwap 合计约 3.36GB（3363924 kB）。占用最多的几个都是宿主机上和实验无关的进程：
+  - python3 PID 4214（open_webui，uvicorn，root）：约 579MB
+  - mysqld PID 2517：约 473MB
+  - steam / steamwebhelper：4 个进程合计约 595MB
+  - gnome-shell：约 157MB
+  - VS Code：两个进程合计约 230MB
+  - chrome、qq、onedrive、Xwayland、FlClash：每个约 44–70MB
+- 集群相关进程（containerd、kubelet、dockerd）的 VmSwap 都只有 3–10MB。
+- 结论：swap 主要被宿主机上的桌面和后台应用占用，kind 集群本身占用很少。BrowseProduct 短测中那次 25MB 的集中换入，具体来自哪个进程无法从 vmstat 判断。
 
