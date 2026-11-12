@@ -534,3 +534,40 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
 - 两次结束后 `netem.sh status`：3 个 worker 都恢复为 noqueue，没有残留。
 - 集群当前是 spread 放置，locust 处于 stopped 状态，用户数为 0。
 
+- 用户确认试跑，3.11 节提交为 `abeb6b6`（未 push）。
+
+### 3.12 原始延迟记录 + 批量脚本（已写好，未 apply、未执行，等用户确认）
+- 依据（在镜像里离线检查 locust 2.43.0 源码）：`/stats/reset` 会先触发 `events.reset_stats`（web.py:356–357）；`/stop` 会调用 `runner.stop()`，进而触发 `events.test_stop`。镜像里有 busybox tar 1.37.0，`kubectl cp` 可以用。
+- locustfile：reset_stats 时新建 /tmp/raw.csv 并开始记录；之后每个 request 事件写一行 `name,response_time_ms,ok`；test_stop 时关闭文件。预热期的请求不会写入。
+- run-experiment.sh：
+  - 选 locust Pod 时只要 Running 且未在删除中的那一个，否则 exit 4。kubectl jsonpath 不支持 `!`，改为输出 deletionTimestamp 再用 awk 过滤。
+  - 开始前删除旧的 /tmp/raw.csv。
+  - 在 meta.txt 里记录计时窗口对应的 vmstat 行号（vmstat_line_start、vmstat_line_end）。
+  - 每轮结束后用 `kubectl cp` 取回 raw.csv，为空就 exit 7。
+  - 支持 `RUN_OUT` 环境变量（批量脚本用它指定每轮目录）。
+- summarize-run.py：新增 N_raw 和 p95_raw 两列。p95_raw 用最近秩算法，只取 raw.csv 中该 name 的前 N 条，因为 requests.csv 是在 /stop 之前下载的，最后可能多记几条。
+- 新增 k8s/run-batch.sh `<rep>`，配合 k8s/batch-order.py 和 k8s/collect-run.py：
+  - 开头执行 `netem.sh status`，有残留规则就 exit 3。
+  - 种子和随机顺序写进 results/batches/rep<r>_<ts>/。
+  - 每次换放置都执行 apply、verify（含 locust）、冒烟测试、free -h。
+  - 每轮执行 netem.sh 加 run-experiment.sh，结束后再查一次 status 确认没有残留。
+  - 每轮往 results/summary-all.csv 追加一行，字段：placement、class、delay、rep、N、fail、avg、min、P95(raw)、3 个节点的 netem bytes/pkts、计时窗口内的 si 合计、kube-proxy 重启增量、run_dir。
+  - 任何一步失败就整批停下，不重试。
+- 离线校验：
+  - bash -n 和 Python 语法检查都通过；批量脚本里没有 heredoc（排序逻辑放在 batch-order.py）。
+  - 在镜像里离线运行 `locust --list`，3 个用户类都能识别。
+  - batch-order.py：同一种子两次输出相同，共 36 行，4 种放置各 9 行，没有重复。
+  - collect-run.py：在 spread 试跑目录的临时副本上测试，raw.csv 是人造的 1..1294，只用来测试解析，不是数据。netem 计数解析结果和 3.11 节完全一致；p95 取到第 1230 个，正确；0ms 档输出 0/0。临时目录已删除。
+
+### 3.13 raw.csv 短测（用户确认后执行；spread，无 netem，WARMUP=10 DURATION=30；只验证流程，不算数据）
+- 13:14Z：ConfigMap 用 `--dry-run=client -o yaml | kubectl apply -f -` 更新，然后 `rollout restart deploy/locust`，rollout 成功。新 Pod locust-b8c4b74ff-n9dhr 在 w1，verify spread OK（含 locust）。Pod 里的 locustfile 已包含 `_raw_record`。chmod +x run-batch.sh、batch-order.py、collect-run.py。
+- **口径：p95_raw 包含失败请求**（raw.csv 写入每一个 request 事件，ok=0/1 只做标记），和 Locust requests.csv 的 N、avg 口径一致（Locust 的统计也包含失败请求）。两次短测都没有失败请求。
+- BrowseProduct（results/runs/20261112T131455Z_spread_BrowseProductUser_rawtest），exit 0：
+  - requests.csv N=148，avg 5.2；raw.csv 149 条，取前 148 条算 p95_raw=6.3（第 141 个值）；Locust 分桶的 p95 为 6。
+  - 核对：① raw.csv 取回成功；② N_raw=N，raw.csv 比 N 多 1 条，是在 requests.csv 下载和 /stop 之间完成的请求；③ 没有预热期样本：stats.json 是在 reset 之后、/stop 之前取的，计数 149，和 raw.csv 一致，说明 raw.csv 与 reset 后的统计完全对应；raw 均值 5.152 和 Locust avg 5.2 一致；④ summary 显示 p95_raw。
+- Checkout（results/runs/20261112T131547Z_spread_CheckoutUser_rawtest），exit 0：
+  - 4 个 name 在 requests.csv、raw.csv、stats.json 中都是 157 条，失败 0。
+  - p95_raw：1-browse 5.987，2-add 1.268，3-place 7.837，total 14.555 ms。三步 p95 之和为 15.092，total p95 / 三步之和 = 0.964。total 的 P95 不一定等于三步 P95 之和（一般会更小，因为三步的尾部不会总是同时出现），这次的结果和这个预期一致。
+  - avg：total 13.7，三步之和 5.2+1.0+7.4=13.6，吻合。
+- vmstat 窗口行号：两次都是 15–49，即 34 行，约 30s 窗口加表头行。
+

@@ -33,6 +33,36 @@ CHECKOUT_FORM = {
 }
 
 
+# --- raw per-request recorder (only inside the timed window) -----------------------
+# /stats/reset fires events.reset_stats -> start a NEW /tmp/raw.csv and begin recording.
+# /stop fires events.test_stop -> stop recording and flush. Warm-up requests are never
+# written because recording only starts at the reset. Columns: name,response_time_ms,ok
+RAW_PATH = os.environ.get("RAW_PATH", "/tmp/raw.csv")
+_raw = {"f": None}
+
+
+@events.reset_stats.add_listener
+def _raw_start(**_kw):
+    if _raw["f"] is not None:
+        _raw["f"].close()
+    _raw["f"] = open(RAW_PATH, "w", buffering=1)
+    _raw["f"].write("name,response_time_ms,ok\n")
+
+
+@events.test_stop.add_listener
+def _raw_stop(**_kw):
+    if _raw["f"] is not None:
+        _raw["f"].close()
+        _raw["f"] = None
+
+
+@events.request.add_listener
+def _raw_record(name, response_time, exception=None, **_kw):
+    f = _raw["f"]
+    if f is not None:
+        f.write(f"{name},{response_time:.3f},{0 if exception else 1}\n")
+
+
 def exp_wait(user):
     """Exponentially distributed think time, mean MEAN_WAIT seconds."""
     return random.expovariate(1.0 / MEAN_WAIT)

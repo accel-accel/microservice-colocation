@@ -26,7 +26,7 @@ case "$CLASS" in BrowseProductUser|ViewCartUser|CheckoutUser) ;; *) echo "bad Us
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PNAME=$(basename "$PLACEMENT" .yaml)
 TS=$(date -u +%Y%m%dT%H%M%SZ)
-OUT="$ROOT/results/runs/${TS}_${PNAME}_${CLASS}_${LABEL}"
+OUT=${RUN_OUT:-"$ROOT/results/runs/${TS}_${PNAME}_${CLASS}_${LABEL}"}   # run-batch.sh sets RUN_OUT
 mkdir -p "$OUT"
 log() { echo "[$(date -u +%H:%M:%SZ)] $*" | tee -a "$OUT/run.log"; }
 
@@ -45,6 +45,13 @@ grep -q '^locust .* OK$' "$OUT/verify.txt" || { log "ABORT: locust not verified 
 kubectl -n "$NS" get pods -o wide > "$OUT/pods.txt"
 
 LIP=$(kubectl -n "$NS" get svc locust -o jsonpath='{.spec.clusterIP}')
+# exactly one Running, non-terminating locust pod (a terminating pod is still phase=Running)
+LPOD=$(kubectl -n "$NS" get pod -l app=locust --field-selector=status.phase=Running \
+        -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.deletionTimestamp}{"\n"}{end}' | awk 'NF==1{print $1}')
+[ "$(echo "$LPOD" | grep -c .)" = 1 ] || { log "ABORT: expected 1 live locust pod, got: $(echo $LPOD)"; exit 4; }
+echo "locust_pod=$LPOD" > "$OUT/locust-pod.txt"
+# drop a stale raw.csv from an earlier run so we can never copy old samples
+kubectl -n "$NS" exec -c locust "$LPOD" -- rm -f /tmp/raw.csv
 L="http://$LIP:8089"
 lc() { docker exec "$CTRL" curl -sS --max-time 20 "$@"; }
 
@@ -89,6 +96,7 @@ done
 [ "$uc" = "$USERS" ] || { log "ABORT: user_count=$uc after 30 s"; exit 6; }
 
 log "warm-up ${WARMUP}s"; sleep "$WARMUP"
+echo "vmstat_line_start=$(wc -l < "$OUT/vmstat.txt")" >> "$OUT/meta.txt"
 lc "$L/stats/reset" > /dev/null
 log "stats reset; timed window ${DURATION}s starts"; echo "measure_start_utc=$(date -u +%FT%TZ)" >> "$OUT/meta.txt"
 sleep "$DURATION"
@@ -99,7 +107,14 @@ lc "$L/stats/requests/csv" > "$OUT/requests.csv"
 lc "$L/stats/failures/csv" > "$OUT/failures.csv"
 lc "$L/stats/requests"     > "$OUT/stats.json"
 lc "$L/stop" > /dev/null
+echo "vmstat_line_end=$(wc -l < "$OUT/vmstat.txt")" >> "$OUT/meta.txt"
 log "stopped; CSV saved to $OUT"
 
-# --- per-name summary (Aggregated row excluded) ---
-python3 "$ROOT/k8s/summarize-run.py" "$OUT/requests.csv" | tee "$OUT/summary.txt"
+# --- raw per-request samples of the timed window (written by the locustfile) ---
+sleep 1   # let test_stop close/flush /tmp/raw.csv
+kubectl -n "$NS" cp -c locust "$LPOD:/tmp/raw.csv" "$OUT/raw.csv" > /dev/null
+[ -s "$OUT/raw.csv" ] || { log "ABORT: raw.csv missing/empty"; exit 7; }
+log "raw.csv: $(($(wc -l < "$OUT/raw.csv") - 1)) samples"
+
+# --- per-name summary (Aggregated row excluded; p95_raw from raw.csv) ---
+python3 "$ROOT/k8s/summarize-run.py" "$OUT/requests.csv" "$OUT/raw.csv" | tee "$OUT/summary.txt"
