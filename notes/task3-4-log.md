@@ -441,3 +441,44 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
 - 集群相关进程（containerd、kubelet、dockerd）的 VmSwap 都只有 3–10MB。
 - 结论：swap 主要被宿主机上的桌面和后台应用占用，kind 集群本身占用很少。BrowseProduct 短测中那次 25MB 的集中换入，具体来自哪个进程无法从 vmstat 判断。
 
+
+### 3.8 ViewCart 请求数偏多的原因（只读检查）
+- 用户类定义：BrowseProductUser、ViewCartUser、CheckoutUser 的 wait_time 都是 `exp_wait`，每个类只有 1 个 task。在 locust Pod 里导入 locustfile 后核实，MEAN_WAIT=1.0。
+- 原始数据：
+  - ViewCart：180 条请求，0 失败，平均响应 4.7ms。frontend 日志在计时窗口内记录了 177 次 GET /cart，5 个 session（用户），不是 locust 多算了。
+  - BrowseProduct：146 条请求。
+  - Checkout：每个环节约 160 条。
+- 离线模拟（5 个用户、30s、平均等待 1.0s、平均响应 4.7ms，模拟 20000 次）：均值 149.1，95% 区间 126–173，P(N≥180)=0.0066。
+- frontend 日志中同一 session 相邻两次请求的间隔：
+  - ViewCart 计时窗口：n=172，均值 0.825s，中位数 0.544s，CV=0.94，<0.1s 的占 10%。CV 和 <0.1s 的占比都符合指数分布，只是均值偏小。
+  - ViewCart 的预热加计时共 41s：均值 0.832s，比期望值 1.005 低约 2.5 个标准误。
+  - Checkout 每轮起点之间的间隔：n=188，均值 1.003s，和期望值 1.014 一致（相差 0.1 个标准误）。
+- 结论：代码和配置都没有问题，wait_time 和 task 定义一致。ViewCart 多出的约 20% 是一次指数分布抽样的随机偏低（概率约 0.7%，Checkout 同一套代码正常）。30s 短测样本太少，正式实验跑 300s 后，每轮约 1500 个请求，随机波动约 ±2.6%。
+
+### 3.9 tc 脚本 k8s/netem.sh（已写好，未执行任何 tc 命令，等用户确认）
+- 只读环境检查：
+  - 3 个 worker 的 eth0 都是 `qdisc noqueue`，没有残留规则。
+  - 跨节点的 Pod 流量走 eth0（路由 `10.244.x.0/24 via 172.21.0.x dev eth0`），同节点 Pod 之间走 veth。
+  - 宿主机内核 7.0.0-42 有 sch_netem、sch_prio、cls_u32 模块，目前未加载，可自动加载。
+  - CoreDNS 2 个副本都在 control-plane 上。
+  - worker 节点上没有 ping；locust、redis-cart、currency、payment、email、ad、recommendation 的 Pod 里有 /bin/ping，以 uid 1000 运行，ping_group_range 允许非 root ping。
+  - 无 netem 时，locust Pod 到跨节点 productcatalog 的 RTT 平均 0.136ms。
+- 设计：
+  - 额外延迟 X 按 RTT 定义。每个 worker 的 eth0 出方向加 X/2 的 netem，用 u32 过滤器只匹配目的地址属于其他 worker podCIDR 的包。
+  - 同节点流量为 0 额外延迟；到 control-plane（API server、CoreDNS）的流量不加延迟。
+- 验证：施加前后都从 locust Pod ping。同节点目标 frontend 的额外延迟应约为 0，每个跨节点 Pod 应约为 X，容差 TOL_MS=1.0ms，不符合就以 exit 4 退出（退出时清除）。
+- 安全保证：
+  - 先检查当前上下文是 kind-colocation。
+  - 已有 prio 或 netem 规则时拒绝启动（exit 3）。
+  - 用 `trap EXIT` 清除规则，INT/TERM 转为 exit 130 后同样会清除。
+  - 另有 `clear` 子命令（清除后检查结果）和只读的 `status` 子命令。
+  - 用法：`netem.sh X cmd...` 在 netem 生效期间运行 cmd，结束后自动清除。
+- 只读校验：`bash -n` 通过，脚本里没有 heredoc，还没有可执行权限。
+- 用户接受 ViewCart 结论；正式实验时核对 ViewCart 每轮约 1500 次请求。
+- 按用户要求改了 4 处（修改前的版本存于 /tmp/netem.sh.v1，仅用于生成 diff）：
+  1. podCIDR 在脚本启动时用 `kubectl get node <n> -o jsonpath='{.spec.podCIDR}'` 读进关联数组，读不到就退出；加规则时跳过本节点网段。脚本里不再有写死的 10.244 地址（grep 只剩一行注释示例）。
+  2. 施加后执行 `check_filters`：把 3 个 worker 的 `tc filter show dev eth0` 写进 `$OUT/tc-filters.txt` 并打印；核对每个节点恰好 2 条 `flowid 1:4` 规则，十六进制匹配值等于另外两个 worker 的 podCIDR，不符合就 exit 5（仍会清除）。退出清除前，把 3 个 worker 的 `tc -s qdisc show dev eth0` 写进 `$OUT/tc-stats-before-clear.txt`，并打印每个节点 netem 的 Sent 字节和包数。ping 只覆盖 locust 所在节点出发的路径，w2↔w3 等路径靠这些计数间接确认。
+  3. 0ms 档不装任何 tc 规则，只记录 `tc qdisc show` 的现状；退出时也不执行任何 tc 命令（`APPLIED=0`）。
+  4. 每条路径 ping 次数改为 `PING_COUNT`，默认 5 次。
+- CIDR 转十六进制的 awk 已在宿主机 mawk 上离线核对：10.244.1.0/24、10.244.3.0/24、10.244.2.0/24 分别得到 0af40100、0af40300、0af40200，掩码都是 ffffff00。还没在节点上实际对照 tc 的输出格式，`netem.sh 10 true` 时会验证。
+
