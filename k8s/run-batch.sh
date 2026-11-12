@@ -57,6 +57,18 @@ smoke() {
   done
 }
 
+# After a rollout, old pods may still be Terminating (rollout status does not wait for them).
+# Wait until no boutique pod has a deletionTimestamp, so every run starts from a clean state.
+wait_no_terminating() {   # $1 = timeout seconds
+  local t=0 left
+  while :; do
+    left=$(kubectl -n boutique get pods -o go-template='{{range .items}}{{if .metadata.deletionTimestamp}}{{.metadata.name}} {{end}}{{end}}')
+    [ -z "$left" ] && return 0
+    [ "$t" -ge "$1" ] && { echo "still terminating after ${1}s: $left"; return 1; }
+    sleep 2; t=$((t+2))
+  done
+}
+
 cur=""
 i=0
 while read -r P CLASS DELAY; do
@@ -65,6 +77,8 @@ while read -r P CLASS DELAY; do
   if [ "$P" != "$cur" ]; then
     blog "placement -> $P"
     ./k8s/apply-placement.sh "placements/$P.yaml" > "$BDIR/apply-$P.log" 2>&1 || { blog "ABORT: apply $P"; exit 4; }
+    wait_no_terminating 120 >> "$BDIR/apply-$P.log" 2>&1 || { blog "ABORT: old pods still terminating after apply $P"; exit 4; }
+    kubectl -n boutique get pods -o wide > "$BDIR/pods-$P.txt"
     ./k8s/verify-placement.sh "placements/$P.yaml" > "$BDIR/verify-$P.txt" 2>&1 || { blog "ABORT: verify $P"; exit 4; }
     grep -q '^locust .* OK$' "$BDIR/verify-$P.txt" || { blog "ABORT: locust not verified for $P"; exit 4; }
     smoke > "$BDIR/smoke-$P.txt" 2>&1 || { blog "ABORT: smoke $P ($(tr '\n' ' ' < "$BDIR/smoke-$P.txt"))"; exit 4; }

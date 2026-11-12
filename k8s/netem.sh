@@ -112,18 +112,36 @@ check_filters() {   # writes $OUT/tc-filters.txt, returns non-zero on mismatch
 # Ping from the locust pod (image has /bin/ping; locust is always on frontend's node).
 # same-node target = frontend pod; cross-node targets = every boutique pod on another node.
 # Prints lines "same|cross <target> <node> <avg_ms>".
+# Live pods only: Running and NOT being deleted (a Terminating pod is still phase=Running
+# and may already be unreachable -> ping fails). Same filter as verify-placement.sh.
+# Output: "<name> <podIP> <node>" per line.
+live_pods() {   # $1 = optional label selector
+  kubectl -n "$NS" get pods ${1:+-l "$1"} -o go-template='{{range .items}}{{if not .metadata.deletionTimestamp}}{{if eq .status.phase "Running"}}{{.metadata.name}} {{.status.podIP}} {{.spec.nodeName}}{{"\n"}}{{end}}{{end}}{{end}}'
+}
+
+ping_avg() {   # $1 = locust pod, $2 = target IP; prints avg RTT or fails loudly
+  local out avg
+  out=$(kubectl -n "$NS" exec -c locust "$1" -- ping -c "$PING_COUNT" -i 0.2 -W 2 -q "$2" </dev/null 2>&1) || true
+  avg=$(echo "$out" | awk -F/ '/min\/avg/{print $4}')
+  [ -n "$avg" ] || { log "ERROR: ping $2 gave no RTT: $(echo "$out" | tail -2 | tr '\n' ' ')" >&2; return 1; }
+  echo "$avg"
+}
+
 ping_matrix() {
-  local lnode fe_ip line name ip node avg
-  lnode=$(kubectl -n "$NS" get pod -l app=locust -o jsonpath='{.items[0].spec.nodeName}')
-  fe_ip=$(kubectl -n "$NS" get pod -l app=frontend -o jsonpath='{.items[0].status.podIP}')
-  avg=$(kubectl -n "$NS" exec deploy/locust -- ping -c "$PING_COUNT" -i 0.2 -W 2 -q "$fe_ip" | awk -F/ '/min\/avg/{print $4}')
+  local lpod lnode fe_ip name ip node avg n
+  n=$(live_pods app=locust | grep -c .) || true
+  [ "$n" = 1 ] || { log "ERROR: expected 1 live locust pod, got $n" >&2; return 1; }
+  read -r lpod _ lnode < <(live_pods app=locust)
+  n=$(live_pods app=frontend | grep -c .) || true
+  [ "$n" = 1 ] || { log "ERROR: expected 1 live frontend pod, got $n" >&2; return 1; }
+  read -r _ fe_ip _ < <(live_pods app=frontend)
+  avg=$(ping_avg "$lpod" "$fe_ip") || return 1
   echo "same frontend $lnode $avg"
-  kubectl -n "$NS" get pods -o jsonpath='{range .items[*]}{.metadata.name} {.status.podIP} {.spec.nodeName}{"\n"}{end}' |
   while read -r name ip node; do
     [ "$node" = "$lnode" ] && continue
-    avg=$(kubectl -n "$NS" exec deploy/locust -- ping -c "$PING_COUNT" -i 0.2 -W 2 -q "$ip" </dev/null | awk -F/ '/min\/avg/{print $4}')
+    avg=$(ping_avg "$lpod" "$ip") || return 1
     echo "cross ${name%-*-*} $node $avg"
-  done
+  done < <(live_pods)
 }
 
 # Compare a matrix with the baseline matrix: same-node extra must be ~0, cross-node extra ~X.
@@ -158,7 +176,7 @@ on_exit() {
   if [ "$APPLIED" = 1 ]; then
     clear_all || rc=1
   else
-    log "X=0 / nothing applied: no tc command issued on exit"
+    log "no tc rules were applied in this invocation (X=${X:-?}); no tc command issued on exit"
   fi
   log "exit rc=$rc"; exit $rc
 }
@@ -166,7 +184,8 @@ trap on_exit EXIT
 trap 'exit 130' INT TERM
 
 log "baseline ping (no netem) -> $OUT/ping-base.txt"
-ping_matrix | tee "$OUT/ping-base.txt"
+ping_matrix > "$OUT/ping-base.txt" || { cat "$OUT/ping-base.txt"; log "ABORT: baseline ping failed"; exit 6; }
+cat "$OUT/ping-base.txt"
 
 if [ "$X" != 0 ]; then
   apply_all "$(awk -v x="$X" 'BEGIN{print x/2}')"
@@ -179,7 +198,8 @@ else
   status_all > "$OUT/tc-status.txt"
 fi
 log "ping with X=${X}ms -> $OUT/ping-netem.txt"
-ping_matrix | tee "$OUT/ping-netem.txt"
+ping_matrix > "$OUT/ping-netem.txt" || { cat "$OUT/ping-netem.txt"; log "ABORT: ping with netem failed"; exit 6; }
+cat "$OUT/ping-netem.txt"
 check_matrix "$OUT/ping-base.txt" "$OUT/ping-netem.txt" "$X" | tee "$OUT/ping-check.txt"
 [ "${PIPESTATUS[0]}" -eq 0 ] || { log "ABORT: RTT check failed (see $OUT/ping-check.txt)"; exit 4; }
 log "RTT check OK (extra=${X}ms cross-node, 0 same-node)"

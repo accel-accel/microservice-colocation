@@ -570,4 +570,39 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
   - p95_raw：1-browse 5.987，2-add 1.268，3-place 7.837，total 14.555 ms。三步 p95 之和为 15.092，total p95 / 三步之和 = 0.964。total 的 P95 不一定等于三步 P95 之和（一般会更小，因为三步的尾部不会总是同时出现），这次的结果和这个预期一致。
   - avg：total 13.7，三步之和 5.2+1.0+7.4=13.6，吻合。
 - vmstat 窗口行号：两次都是 15–49，即 34 行，约 30s 窗口加表头行。
+- 用户确认后，这批改动提交为 `6bce425`（未 push）。
+
+## 阶段 4：正式实验
+
+### 4.1 开跑前准备（13:2xZ）
+- 用户改为一次跑完 3 遍（rep1→rep2→rep3，每遍结束后复制一份 summary-all.csv），并要求我关掉没用的后台程序。
+- 只读检查：Steam 已不在运行（pgrep 结果为 0，是用户关闭的）。仍在运行的有：open-webui（docker 容器，root，RSS 约 735MB）、3 个 mysql-exporter 容器、mysqld（systemd 的 mysql.service）。
+- 我执行了 `docker stop open-webui mysql-exporter1 mysql-exporter2 mysql-exporter3`。注意：这几个容器的重启策略分别是 always 和 unless-stopped，docker 服务重启后 open-webui 会自动起来，mysql-exporter 不会。
+- natfrp-service 容器和 QQ（flatpak）没有动，因为不确定是否还在用。
+- mysqld：`sudo -n systemctl stop mysql` 需要密码，执行失败（rc=1），所以 mysqld 仍在运行（RSS 约 18MB）。
+- 关闭后：free 可用 5.6Gi，swap 已用 2.1Gi / 4.0Gi；3 个 worker 都是 noqueue；12 个 boutique Pod 都是 1/1 Running；kube-proxy RESTARTS 为 142/3/3/6。
+- 按用户给的命令原样启动：systemd-inhibit + bash -c 'run-batch.sh 1 && … 2 && … 3'，输出到 results/batch-all.out。
+
+### 4.2 rep1 在第 1 轮就停下（保留现场，没有重试）
+- 批量目录 results/batches/rep1_20261112T132652Z，seed=658014905，共 36 轮；第 1 种放置是 default-b，第 1 轮是 ViewCartUser +10ms。
+- 时间线：13:26:52Z 切换到 default-b（apply、verify OK、冒烟测试 3 个页面都是 200）→ 13:27:09Z 第 1 轮开始 → 13:27:15Z netem.sh 测基线 ping 时失败（rc=1）→ run-batch 退出 rc=5，后面的 rep2、rep3 都因 `&&` 没有启动。
+- 状态：没有安装任何 tc 规则（失败发生在施加之前），3 个 worker 都是 noqueue；summary-all.csv 只有表头；该轮目录里只有 batch-run.log 和 netem/ping-base.txt（3 行）。
+- 根因（只读排查）：apply-placement 用 `rollout status` 判断完成，新 Pod 就绪即视为完成，但旧 Pod 可能还在 Terminating。apply 日志里能看到 currencyservice-f9857bcf8-f7mc6（10.244.2.18，w3）处于 Terminating。netem.sh 的 ping_matrix 会遍历所有 Pod，没有排除正在删除的 Pod，于是去 ping 这个正在被删除的旧 Pod，ping 失败；在 `set -euo pipefail` 下脚本直接退出。ping-base.txt 恰好停在 cartservice 之后，按字母顺序下一个跨节点 Pod 就是这个旧的 currencyservice，和推断一致。verify-placement.sh 已经排除了 deletionTimestamp，所以 verify 没有报错。
+- 附带发现：失败时 netem.sh 打印的 "X=0 / nothing applied" 文案不准确（实际是 X=10、还没来得及施加），只是日志措辞问题，不影响清除逻辑。
+- 试跑时没出这个问题，是因为当时 apply 和 netem 之间有冒烟测试和人工操作的间隔，旧 Pod 已经删完。
+
+### 4.3 修复（用户要求我自己修；修改前的版本在 /tmp/diffbase2，只用于生成 diff）
+- netem.sh：
+  1. 新增 `live_pods`：用 go-template 只列出 phase=Running 且没有 deletionTimestamp 的 Pod，过滤条件和 verify-placement.sh 相同。ping 目标、locust Pod、frontend IP 都从这里取，并要求 locust 和 frontend 各恰好 1 个存活 Pod。
+  2. 新增 `ping_avg`：通过指定的 locust Pod 执行 ping（`exec -c locust <pod>`，不再用 deploy/locust，避免选到旧 Pod）。拿不到 RTT 时打印 ping 输出末尾并返回 1，不会悄悄输出空值。
+  3. `ping_matrix | tee` 改为先写文件再 cat。失败时打印已测部分，并以 exit 6 退出（ABORT: baseline ping failed / ping with netem failed）；在 pipefail 下也不会被吞掉。
+  4. 退出文案改为 "no tc rules were applied in this invocation (X=…)"。
+- run-batch.sh：切换放置时，apply 之后先执行 `wait_no_terminating 120`，即等 boutique 里没有带 deletionTimestamp 的 Pod，最多等 120s，超时就 exit 4；再把 `kubectl get pods -o wide` 存成 pods-<placement>.txt；然后才做 verify 和冒烟测试。
+- apply-placement.sh 没有改。
+- 验证：
+  - bash -n 通过，两个脚本里都没有 heredoc。
+  - go-template 实测：12 个存活 Pod，Terminating 列表为空。
+  - `PING_COUNT=5 NETEM_OUT=results/netem/fixcheck-0ms ./k8s/netem.sh 0 true`（0ms 档不装任何 tc 规则），exit 0：8 条路径的增加量在 −0.035 到 +0.004ms 之间，都是 OK；退出时没有执行任何 tc 命令；3 个 worker 都是 noqueue。
+  - 失败路径：对不存在的 IP 10.244.2.250 调用 ping_avg，返回 rc=1，并打印 "100% packet loss"。
+  - 带 netem 的完整流程用的还是修改前 3.10、3.11 节验证过的 apply/check_filters/clear 代码，这部分没改。
 
