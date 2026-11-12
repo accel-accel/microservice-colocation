@@ -510,4 +510,27 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
   - 解读：140 包 = 7 个跨节点目标 × 20 次 ping。w2 发的是 echo request，w3 回的是 echo reply；每包 98 字节，即 ICMP 84 字节加以太网头 14 字节。窗口内没有其他跨节点流量，因为 locust 是停止状态，boutique 也处于空闲。
   - 局限：default-b 放置下 w1 上没有 Pod，所以 w1 相关的路径（w1↔w2、w1↔w3）这次没有被流量覆盖，只核对了 filter 规则。这些路径要在 colocate 和 spread 试跑时，靠 w1 的计数来确认。
 - 退出后执行 `./k8s/netem.sh status`：3 个 worker 的 eth0 都恢复为 `qdisc noqueue 0: root refcnt 2`，没有 filter，exit=0，没有残留。
+- 用户确认后提交为 `ada2e9d`（未 push）。
+
+### 3.11 试跑：BrowseProduct，+10ms，计时 300s（colocate、spread 各 1 次；不算正式数据）
+- NETEM_OUT 生效：netem.sh 第 146 行 `OUT=${NETEM_OUT:-$(mktemp -d /tmp/netem.XXXXXX)}`，第 147 行 `mkdir -p "$OUT"`。
+- 流程：apply → verify（含 locust）→ 冒烟测试 → `NETEM_OUT=results/netem/pilot-<p> ./k8s/netem.sh 10 ./k8s/run-experiment.sh placements/<p>.yaml BrowseProductUser pilot`（后台运行，输出在 results/netem/pilot-<p>.log）。
+- **colocate**（12:40:25Z apply；运行目录 results/runs/20261112T124124Z_colocate_BrowseProductUser_pilot）
+  - 放置：w1 = frontend、locust、productcatalog、currency、cart、redis-cart、recommendation、ad、shipping；w2 = checkout、payment、email；w3 空。verify OK，冒烟测试 3 个页面都是 200。
+  - RTT（每条路径 5 次）：同节点 frontend +0.004；跨节点 checkout/email/payment +10.021、+10.022、+9.997，都是 OK。
+  - 结果：BrowseProduct N=1455，Fail=0，avg 5.3ms，min 2.9，p50 5，p90 6，p95 6，p99 9。
+  - netem 计数：w1 1470B / 15 包，w2 1470B / 15 包，w3 0。15 包 = 3 个跨节点目标 × 5 次 ping，符合预期，说明没有跨节点业务流量。
+- **spread**（12:48:22Z apply；运行目录 results/runs/20261112T124924Z_spread_BrowseProductUser_pilot）
+  - 放置：w1 = frontend、locust；w2 = checkout、recommendation、redis-cart；w3 = ad、cart、currency、email、payment、productcatalog、shipping。verify OK，冒烟测试 3 个页面都是 200。
+  - RTT（每条路径 5 次）：同节点 frontend −0.001；10 个跨节点目标的增加量在 9.998–10.083 之间，都是 OK。
+  - 结果：BrowseProduct N=1294，Fail=0，avg 136.2ms，min 132.9，p50/p90/p95/p99 都是 140（Locust 分桶取整）。
+  - netem 计数：w1 5174782B / 56025 包，w2 1073562B / 10578 包，w3 8729670B / 51728 包。3 个节点都有大量计数：w1→w2/w3 是 frontend 的出向流量；w2 的计数包含 recommendation→productcatalog（w2→w3）和 redis 回包（w2→w3）；w3 的计数包含回给 w1 和 w2 的包。由此确认 w1↔w3、w2↔w3 两条路径都被加了延迟（计数只能按节点汇总，不能按路径细分）。
+- 源码核对 spread 的 136ms：BrowseProduct 的调用全部是串行的，按 scg.md 计数有 13 次跨节点 RTT：getProduct 1、getCurrencies 1、getCart 1 加上 cart→redis 1、convert 1、ListRecommendations 1 加上 rec→ListProducts 1、推荐商品 GetProduct 5、GetAds 1。13 × 10ms = 130ms，再加约 5ms 的基础延迟，约等于 135ms，和实测的 136.2ms 吻合（这是事后对照，不是事先预测）。
+- si/so（vmstat 1）：
+  - colocate：si 合计 2662KB，最大 1840KB/s，出现在 20:42:03 本地时间（= 12:42:03Z，在预热期内），非零 60 秒；so 合计 142KB，只出现在第 1 秒。
+  - spread：si 合计 2450KB，最大 1628KB/s，非零 39 秒；so 合计 299KB，非零 2 秒。
+- kube-proxy RESTARTS 前后：两次都是 w3 142、control-plane 3、w2 3、w1 6，没有变化。
+- 可用内存（free）：colocate 4.2Gi → 4.3Gi；spread 4.3Gi → 4.4Gi；apply 前 3.8Gi 和 4.2Gi。都高于 2GB。
+- 两次结束后 `netem.sh status`：3 个 worker 都恢复为 noqueue，没有残留。
+- 集群当前是 spread 放置，locust 处于 stopped 状态，用户数为 0。
 
