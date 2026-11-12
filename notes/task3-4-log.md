@@ -210,4 +210,110 @@ shippingservice-6665b7555d-9t8ld         1/1     Running   0          52s   10.2
   - frontend 最近 2 分钟日志中 error 为 0 条。
 - 应用后 `free -h`：available 4.9Gi。
 - 下一步 colocate 和 reset 等用户确认后再执行。
+- 用户确认 spread 结果后已提交 commit `3b7cb8d` "task3: placement scripts and configs (spread verified)"（未 push）。
+- 流程说明：上一轮用户要求"执行前先贴出 patch 代码和冒烟测试访问方式"，Agent 没有等用户回复就执行了 spread。用户已重申规则 7：说"先贴"就必须先贴出来、等回复后再执行，改 tc 的步骤尤其不能跳过。
+
+### 2.6 colocate（2026-11-08T09:28:16Z – 09:28:50Z）
+- `free -h`：available 4.7Gi。
+- `./k8s/apply-placement.sh placements/colocate.yaml`：exit=0，用时约 34 秒，locust SKIP。原始输出在 results/placement/apply-colocate.log。
+  - frontend 和 checkoutservice 显示 `patched (no change)`：它们在 spread 中已经分别在 w1 和 w2，补丁内容相同，没有触发重建（AGE 仍是 5m59s）。
+  - 其余 9 个 Deployment 重建到了新节点。
+- apply 后 15 秒，`kubectl get pods -n boutique -o wide` 的输出：
+
+```
+NAME                                     READY   STATUS    RESTARTS   AGE     IP            NODE
+adservice-575bf7cf64-hv7zp               1/1     Running   0          54s     10.244.1.10   colocation-worker
+cartservice-6dd945b6f7-7gxws             1/1     Running   0          54s     10.244.1.7    colocation-worker
+checkoutservice-58bd6bbbbc-ws87v         1/1     Running   0          5m59s   10.244.3.8    colocation-worker2
+currencyservice-6744bbbd88-tf8vj         1/1     Running   0          55s     10.244.1.6    colocation-worker
+emailservice-7d9c65f7b9-zpwlx            1/1     Running   0          53s     10.244.3.12   colocation-worker2
+frontend-8f8d4d5d7-tlqwq                 1/1     Running   0          5m59s   10.244.1.4    colocation-worker
+paymentservice-74644cd68f-27hkf          1/1     Running   0          53s     10.244.3.11   colocation-worker2
+productcatalogservice-6cf4f6bf74-5tjn6   1/1     Running   0          55s     10.244.1.5    colocation-worker
+recommendationservice-656cc4756d-fv7tc   1/1     Running   0          54s     10.244.1.9    colocation-worker
+redis-cart-678b78b7c8-g68jf              1/1     Running   0          54s     10.244.1.8    colocation-worker
+shippingservice-dc66f49b-h95qs           1/1     Running   0          54s     10.244.1.11   colocation-worker
+```
+
+  （省略了 NOMINATED NODE 和 READINESS GATES 两列，它们全是 `<none>`。完整输出在 results/placement/pods-colocate.txt。）
+- `./k8s/verify-placement.sh placements/colocate.yaml`：11 项 OK，locust SKIP，`VERIFY OK`，exit=0。w3 上没有 boutique 的 Pod。
+- 冒烟测试（经 ClusterIP，从 colocation-worker 访问）：
+  - `/`：200，0.701s
+  - `/product/OLJCESPC7Z`：200，0.117s
+  - `/cart`：200，0.007s
+  - frontend 最近 2 分钟日志中 error 为 0 条。
+  - 这些是单次请求的耗时，不能作为延迟实验数据。
+- 应用后 `free -h`：available 3.9Gi，比应用前少了约 0.8Gi，仍高于 2GB 的下限。
+- 下一步 reset 等用户确认后再执行。
+
+### 2.7 reset（2026-11-12T10:28:35Z – 10:29:08Z）
+- 时间说明：colocate 在 2026-11-08 完成，reset 在 2026-11-12 执行，中间任务暂停。宿主机在 2026-11-12 12:59:55（本地时间）重启过（`uptime -s`）。
+  - 重启后的检查：inotify 设置仍是 512 / 524288（已持久化）；4 个 kube-proxy 和 2 个 CoreDNS 都是 1/1 Running，最后一次重启都在约 5h29m 前，也就是开机时。
+  - 有一个 kube-proxy（kube-proxy-9d4mb）RESTARTS 累计 142，之后没有继续增加，暂时只记录。
+- `free -h`：available 5.1Gi。
+- `./k8s/reset-placement.sh`：exit=0，用时约 33 秒。11 个 Deployment 删除了 affinity；loadgenerator 原本没有 affinity，显示 `SKIP (no affinity)`。全部 rollout 成功。原始输出在 results/placement/reset.log。
+- reset 后 15 秒，`kubectl get pods -n boutique -o wide` 的输出：
+
+```
+NAME                                     READY   STATUS    RESTARTS   AGE   IP           NODE
+adservice-84b79f4569-72g8m               1/1     Running   0          55s   10.244.2.3   colocation-worker3
+cartservice-574c7f4cdd-cqmzf             1/1     Running   0          55s   10.244.2.2   colocation-worker3
+checkoutservice-7ddc4696cf-94jpl         1/1     Running   0          55s   10.244.3.5   colocation-worker2
+currencyservice-6478b9fcf7-xvcfp         1/1     Running   0          55s   10.244.3.6   colocation-worker2
+emailservice-59d546db77-kph8q            1/1     Running   0          55s   10.244.2.4   colocation-worker3
+frontend-54b9f9678-g4b4s                 1/1     Running   0          54s   10.244.3.7   colocation-worker2
+paymentservice-78478447c-f9gkg           1/1     Running   0          54s   10.244.2.5   colocation-worker3
+productcatalogservice-99c4c7c7f-kgh9g    1/1     Running   0          54s   10.244.2.6   colocation-worker3
+recommendationservice-59654c7cb9-sz2mn   1/1     Running   0          53s   10.244.3.8   colocation-worker2
+redis-cart-6fdc7894b7-f2sx5              1/1     Running   0          53s   10.244.2.7   colocation-worker3
+shippingservice-57457d4b97-zklvh         1/1     Running   0          53s   10.244.2.8   colocation-worker3
+```
+
+  （省略了 NOMINATED NODE 和 READINESS GATES 两列，它们全是 `<none>`。完整输出在 results/placement/pods-reset.txt。）
+- 发现的现象：
+  - Pod 的 ReplicaSet 哈希和最初部署时一致（如 adservice-84b79f4569、frontend-54b9f9678），说明删掉 affinity 后模板回到了原始状态，Deployment 复用了原来的 ReplicaSet。
+  - reset 后 colocation-worker（w1）上没有任何 boutique Pod。这台节点 Ready、没有 taint、Unschedulable=false，上面只有 kindnet 和 kube-proxy。所以这是调度器自己的选择，不是节点故障。
+- `./k8s/verify-placement.sh placements/default.yaml`：exit=1，`VERIFY FAILED`。这是预期内的结果，没有当作错误处理，也没有改脚本。
+  - 6 项 OK：frontend、currencyservice、checkoutservice（w2），cartservice、paymentservice、shippingservice（w3）。
+  - locust：SKIP。
+  - 和默认快照不一致的 5 个服务：
+
+| 服务 | 默认快照 | reset 后 |
+|---|---|---|
+| adservice | w1 (worker) | w3 (worker3) |
+| emailservice | w1 (worker) | w3 (worker3) |
+| productcatalogservice | w2 (worker2) | w3 (worker3) |
+| redis-cart | w2 (worker2) | w3 (worker3) |
+| recommendationservice | w3 (worker3) | w2 (worker2) |
+
+  结论：去掉 affinity 后，默认调度不能复现快照中的放置。之后做基线实验时，要用 `apply placements/default.yaml` 把默认放置固定下来，不能依赖 reset。
+- affinity 检查（`kubectl get deploy -n boutique -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.template.spec.affinity}{"\n"}{end}'`）：12 行，每个名字后的 affinity 字段都是空的。
+
+```
+adservice
+cartservice
+checkoutservice
+currencyservice
+emailservice
+frontend
+loadgenerator
+paymentservice
+productcatalogservice
+recommendationservice
+redis-cart
+shippingservice
+```
+
+- 冒烟测试（经 ClusterIP，从 colocation-worker 访问）：
+  - `/`：200，1.454s（第一次请求）
+  - `/product/OLJCESPC7Z`：200，0.390s
+  - `/cart`：200，0.306s
+  - frontend 最近 2 分钟日志中 error 为 0 条。
+  - 这些是单次请求的耗时，不能作为延迟实验数据。
+- reset 后 `free -h`：available 5.1Gi。swap 已用 2.6Gi（总共 4.0Gi），后续实验需要留意。
+- loadgenerator 仍是 replicas=0。exp-node 标签保留，阶段 3 会继续用。
+
+### 阶段 2 小结
+- spread、colocate 都通过了 verify 和冒烟测试；reset 后 affinity 全部清空，冒烟测试通过。
+- reset 后的放置和默认快照不一致（5 个服务不同），所以基线实验要用 placements/default.yaml 固定放置。
 
