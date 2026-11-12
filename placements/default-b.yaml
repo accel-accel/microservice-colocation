@@ -1,0 +1,17 @@
+# default-b: second default-scheduling sample = actual placement right after
+# ./k8s/reset-placement.sh at 2026-11-12T10:29:08Z (see results/placement/pods-reset.txt,
+# notes/task3-4-log.md section 2.7). No pods were on w1 in that sample.
+# Format: <deployment name>: <exp-node label value>   (namespace: boutique)
+# locust follows frontend (w2), consistent with the grouping constraint.
+frontend: w2
+locust: w2
+checkoutservice: w2
+currencyservice: w2
+recommendationservice: w2
+adservice: w3
+cartservice: w3
+emailservice: w3
+paymentservice: w3
+productcatalogservice: w3
+redis-cart: w3
+shippingservice: w3

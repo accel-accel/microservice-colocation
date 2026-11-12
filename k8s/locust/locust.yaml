@@ -1,0 +1,99 @@
+# Locust for the co-location experiments (namespace boutique).
+# - Reuses the already-present loadgenerator:v0.10.7 image (locust 2.43.0), no new pull.
+# - locustfile comes from ConfigMap "locustfile" (created from k8s/locust/locustfile.py):
+#     kubectl -n boutique create configmap locustfile --from-file=locustfile.py=k8s/locust/locustfile.py
+# - Starts idle in web mode (no load) with --class-picker; each experiment run starts
+#   ONE user class via the HTTP API on port 8089 (run script comes later).
+# - Node placement is applied by k8s/apply-placement.sh (Deployment name "locust").
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: locust
+  labels:
+    app: locust
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: locust
+  template:
+    metadata:
+      labels:
+        app: locust
+    spec:
+      serviceAccountName: loadgenerator
+      terminationGracePeriodSeconds: 5
+      restartPolicy: Always
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: locust
+          image: us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo/loadgenerator:v0.10.7
+          imagePullPolicy: IfNotPresent
+          command: ["locust"]
+          args:
+            - "-f"
+            - "/mnt/locust/locustfile.py"
+            - "--host=http://frontend:80"
+            - "--web-host=0.0.0.0"
+            - "--web-port=8089"
+            - "--class-picker"
+          env:
+            - name: MEAN_WAIT
+              value: "1.0"
+            - name: GEVENT_SUPPORT
+              value: "True"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          ports:
+            - name: web
+              containerPort: 8089
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8089
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            privileged: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 300m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: locustfile
+              mountPath: /mnt/locust
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: locustfile
+          configMap:
+            name: locustfile
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: locust
+  labels:
+    app: locust
+spec:
+  type: ClusterIP
+  selector:
+    app: locust
+  ports:
+    - name: web
+      port: 8089
+      targetPort: 8089

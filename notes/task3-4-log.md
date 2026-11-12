@@ -316,4 +316,70 @@ shippingservice
 ### 阶段 2 小结
 - spread、colocate 都通过了 verify 和冒烟测试；reset 后 affinity 全部清空，冒烟测试通过。
 - reset 后的放置和默认快照不一致（5 个服务不同），所以基线实验要用 placements/default.yaml 固定放置。
+- 用户确认阶段 2 通过，commit `04e0dcb`（未 push）。
+
+### 2.8 第二个默认基线 default-b（用户要求）
+- 新增 placements/default-b.yaml。来源：reset 后的实际放置，取自 results/placement/pods-reset.txt，时间 2026-11-12T10:29:08Z（见 2.7 节）。
+  - w2：frontend、checkout、currency、recommendation，外加 locust（跟随 frontend）
+  - w3：ad、cart、email、payment、productcatalog、redis-cart、shipping
+  - w1：空
+- 只读 verify：`verify-placement.sh placements/default-b.yaml` 11 项 OK，locust SKIP，exit=0，和当前集群一致。
+
+## 阶段 3：Locust 部署（准备中，尚未 apply）
+
+### 新增的实验规则（用户要求）
+- 以后每轮压测都同时运行 `vmstat 1`，输出记录到 results/。
+- 每轮压测前后各记录一次 kube-proxy 的 RESTARTS（`kubectl -n kube-system get pods -l k8s-app=kube-proxy`）。
+
+### 3.1 设计（等用户确认）
+- 新文件：k8s/locust/locustfile.py（ConfigMap 的内容来源）、k8s/locust/locust.yaml（Deployment + Service）。
+- 每种行为一个用户类：BrowseProductUser、ViewCartUser、CheckoutUser。每轮实验只启动其中一个类，5 个用户。
+- 用户之间的等待间隔服从指数分布：`random.expovariate(1/MEAN_WAIT)`，MEAN_WAIT 由环境变量设置，默认 1.0s。
+- ViewCart 的 k=0：ViewCartUser 从不加购，所以购物车始终为空。
+- Checkout 的 k=1：每轮依次执行 GET /product → POST /cart（quantity=1）→ POST /cart/checkout。下单后 checkoutservice 会清空购物车（main.go:263），所以每轮订单都只有 1 个商品条目。
+  - 三步各自单独统计；另外用 `events.request.fire` 上报一个合成条目 `Checkout:total`（request_type=FLOW），记录三步的总耗时。
+  - POST /cart 使用 `allow_redirects=False`，因为它返回 302 跳转到 /cart，跟随跳转会多出一次 ViewCart。
+  - 下单表单用 frontend cart.html 中的默认值，卡号 4432801561520454 是 VISA。
+- Locust 以 web 模式启动，带 `--class-picker`，启动后处于空闲状态，不产生负载；每轮实验通过 8089 端口的 HTTP API 选择用户类并开始压测（运行脚本之后再写）。
+- 镜像复用已有的 loadgenerator:v0.10.7（locust 2.43.0），imagePullPolicy 为 IfNotPresent，不需要拉新镜像。资源配置和 securityContext 与 loadgenerator 相同（requests 300m/256Mi，limits 500m/512Mi，只读根文件系统），另外挂一个 /tmp 的 emptyDir。
+- 只读校验：
+  - locustfile 用 ast 检查语法通过。
+  - `kubectl apply --dry-run=client` 通过（Deployment 和 Service）。
+  - ConfigMap 的 dry-run 通过。
+  - 集群里目前还没有任何 locust 对象；loadgenerator 的 ServiceAccount 存在。
+  - 在镜像里离线检查 locust 2.43.0 源码：`--class-picker`、`--web-host`、`--web-port` 参数存在；`/swarm` 接受 `user_classes` 表单字段；`/stop`、`/stats/reset`、`/stats/requests/csv` 接口存在；FastHttpSession 的 allow_redirects 默认为 True，并且每个用户有自己的 CookieJar。
+  - 在镜像里离线运行 `locust --list`，识别出 3 个用户类（测试容器带 --rm，已自动删除）。
+
+### 3.2 用户确认后的修改（尚未 apply）
+- MEAN_WAIT=1.0s 是**自选值**：论文只写了轻负载、5 个用户、Poisson（指数间隔），没有给出均值。
+- 放置选 A：部署时不加放置规则，每轮实验前用放置 yaml 把 locust 固定到 frontend 所在节点。
+- Checkout:total 改为三个请求响应时间之和（各自的 `request_meta["response_time"]`），不再用墙钟计时；三步之间没有等待。
+- 任一步失败时清空 cookie。locust 2.43.0 的 FastHttpSession 把 cookie 存在 `.cookiejar`（fasthttp.py:118），没有 `.cookies` 属性，所以用的是 `self.client.cookiejar.clear()`。
+- 启动方式：web 模式，没有 `--headless` 和 `--autostart`，启动后待命，不产生负载。
+- ConfigMap 改用 `--dry-run=client -o yaml | kubectl apply -f -` 的写法。
+
+### 3.3 部署 Locust（用户已确认，2026-11-12T10:48:33Z）
+- 部署前 `free -h`：available 4.5Gi，swap 已用 2.6Gi / 4.0Gi；上下文是 kind-colocation。
+- 已执行：创建 ConfigMap locustfile（dry-run 管道写法）、apply k8s/locust/locust.yaml、rollout status。结果：configmap/locustfile、deployment.apps/locust、service/locust 都已创建，rollout 成功，exit=0。
+- 待命检查（从 worker 节点访问 Service 10.96.199.109:8089/stats/requests）：state=ready，user_count=0，total_rps=0，stats 里只有 Aggregated 一行。日志只有 "Starting Locust 2.43.0" 和 "Starting web interface"，没有压测。
+- 按方案 A 没加放置规则，调度器把 locust 放在 colocation-worker（w1），frontend 在 w2。每轮实验前要用放置 yaml 把 locust 固定到 frontend 所在节点。
+- 部署后的 `kubectl -n boutique get pods -o wide`（results/locust/pods-after-deploy.txt）：
+
+```
+NAME                                     READY   STATUS    RESTARTS   AGE   IP            NODE
+adservice-84b79f4569-72g8m               1/1     Running   0          20m   10.244.2.3    colocation-worker3
+cartservice-574c7f4cdd-cqmzf             1/1     Running   0          20m   10.244.2.2    colocation-worker3
+checkoutservice-7ddc4696cf-94jpl         1/1     Running   0          20m   10.244.3.5    colocation-worker2
+currencyservice-6478b9fcf7-xvcfp         1/1     Running   0          20m   10.244.3.6    colocation-worker2
+emailservice-59d546db77-kph8q            1/1     Running   0          20m   10.244.2.4    colocation-worker3
+frontend-54b9f9678-g4b4s                 1/1     Running   0          20m   10.244.3.7    colocation-worker2
+locust-cb97bd9d6-ffqt9                   1/1     Running   0          11s   10.244.1.10   colocation-worker
+paymentservice-78478447c-f9gkg           1/1     Running   0          20m   10.244.2.5    colocation-worker3
+productcatalogservice-99c4c7c7f-kgh9g    1/1     Running   0          20m   10.244.2.6    colocation-worker3
+recommendationservice-59654c7cb9-sz2mn   1/1     Running   0          20m   10.244.3.8    colocation-worker2
+redis-cart-6fdc7894b7-f2sx5              1/1     Running   0          20m   10.244.2.7    colocation-worker3
+shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.244.2.8    colocation-worker3
+```
+
+- 提交前核对：placements/default-b.yaml 存在；其中 11 个服务和 results/placement/pods-reset.txt（2.7 节）逐行一致，locust 在 w2。
 
