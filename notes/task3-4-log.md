@@ -481,4 +481,33 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
   3. 0ms 档不装任何 tc 规则，只记录 `tc qdisc show` 的现状；退出时也不执行任何 tc 命令（`APPLIED=0`）。
   4. 每条路径 ping 次数改为 `PING_COUNT`，默认 5 次。
 - CIDR 转十六进制的 awk 已在宿主机 mawk 上离线核对：10.244.1.0/24、10.244.3.0/24、10.244.2.0/24 分别得到 0af40100、0af40300、0af40200，掩码都是 ffffff00。还没在节点上实际对照 tc 的输出格式，`netem.sh 10 true` 时会验证。
+- 用户确认 diff；chmod +x，和 3.8、3.9 节一起提交为 `d6bbb97`（未 push）。
+
+### 3.10 netem 10ms 首次验证（用户确认后执行；放置 = default-b）
+- CoreDNS 位置（只读，2026-11-12T12:35:42Z）：coredns-559f6c778d-8mbq5（10.244.0.4）和 coredns-559f6c778d-rh7h6（10.244.0.3）都在 colocation-control-plane 上。所以 DNS 查询不经过 worker 之间的路径，不会被 netem 加延迟。
+- 命令：`PING_COUNT=20 NETEM_OUT=results/netem/verify-10ms-20261112T123552Z ./k8s/netem.sh 10 true`，执行时间 12:35:52Z–12:36:56Z，exit=0。原始输出在 results/netem/verify-10ms-20261112T123552Z{,.log}。
+- filter 核对：3 个 worker 各有 2 条 `flowid 1:4` 规则，都是 OK。
+  - worker（自身 10.244.1.0/24）：0af40300（worker2）、0af40200（worker3）
+  - worker2（自身 10.244.3.0/24）：0af40100（worker）、0af40200（worker3）
+  - worker3（自身 10.244.2.0/24）：0af40100（worker）、0af40300（worker2）
+- RTT 核对（从 w2 上的 locust 发 ping，每条路径 20 次，单位 ms，结果都是 OK）：
+
+  | 路径 | 基线 | 加延迟后 | 增加量 |
+  |---|---|---|---|
+  | 同节点 frontend（w2） | 0.063 | 0.038 | -0.025 |
+  | 跨节点 adservice（w3） | 0.082 | 10.085 | 10.003 |
+  | 跨节点 cartservice | 0.059 | 10.096 | 10.037 |
+  | 跨节点 emailservice | 0.056 | 10.092 | 10.036 |
+  | 跨节点 paymentservice | 0.081 | 10.101 | 10.020 |
+  | 跨节点 productcatalogservice | 0.085 | 10.110 | 10.025 |
+  | 跨节点 redis-cart | 0.077 | 10.090 | 10.013 |
+  | 跨节点 shippingservice | 0.058 | 10.087 | 10.029 |
+
+- netem 发送计数（清除前记录）：
+  - worker：0 字节 / 0 包
+  - worker2：13720 字节 / 140 包
+  - worker3：13720 字节 / 140 包
+  - 解读：140 包 = 7 个跨节点目标 × 20 次 ping。w2 发的是 echo request，w3 回的是 echo reply；每包 98 字节，即 ICMP 84 字节加以太网头 14 字节。窗口内没有其他跨节点流量，因为 locust 是停止状态，boutique 也处于空闲。
+  - 局限：default-b 放置下 w1 上没有 Pod，所以 w1 相关的路径（w1↔w2、w1↔w3）这次没有被流量覆盖，只核对了 filter 规则。这些路径要在 colocate 和 spread 试跑时，靠 w1 的计数来确认。
+- 退出后执行 `./k8s/netem.sh status`：3 个 worker 的 eth0 都恢复为 `qdisc noqueue 0: root refcnt 2`，没有 filter，exit=0，没有残留。
 
