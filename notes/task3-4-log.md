@@ -605,4 +605,25 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
   - `PING_COUNT=5 NETEM_OUT=results/netem/fixcheck-0ms ./k8s/netem.sh 0 true`（0ms 档不装任何 tc 规则），exit 0：8 条路径的增加量在 −0.035 到 +0.004ms 之间，都是 OK；退出时没有执行任何 tc 命令；3 个 worker 都是 noqueue。
   - 失败路径：对不存在的 IP 10.244.2.250 调用 ping_avg，返回 rc=1，并打印 "100% packet loss"。
   - 带 netem 的完整流程用的还是修改前 3.10、3.11 节验证过的 apply/check_filters/clear 代码，这部分没改。
+- 提交为 `57cd701`（未 push）。
+
+### 4.4 重新启动 3 遍（用户确认；命令和 4.1 节完全一样）
+- 启动前：MemAvailable 6907MB（free 显示 available 6.6Gi，swap 已用 1.7Gi）；3 个 worker 都是 noqueue；没有残留的批量进程。
+- 13:37:58Z 启动，rep1 批量目录 results/batches/rep1_20261112T133758Z，seed=786666252。
+- 13:37:59Z 切换到 default-b（apply、等待 Terminating 清空、verify、冒烟测试），13:38:03Z 第 1 轮开始（default-b ViewCartUser +10ms）。
+- 第 1 轮的 RTT 核对全部 OK：同节点 +0.007；7 个跨节点目标在 +10.003 到 +10.047ms 之间。13:38:23Z 开始预热，13:39:23Z 开始计时。
+- 之后按用户要求不再盯着；跑完后贴出 summary-all.csv 并逐项核对。
+
+### 4.5 3 遍全部完成（只读核对，2026-11-13T04:23Z）
+- rep1 在 17:34:03Z 完成，rep2 在 21:31:05Z 完成（seed 见 results/batches/rep2_20261112T173503Z/seed.txt），rep3 在 01:28:16Z 完成。每遍都是 FINISHED（36 轮），没有 ABORT。summary-after-rep{1,2,3}.csv 都已生成。summary-all.csv 共 108 行，36 个单元格（放置 × 行为 × 延迟）每个都正好 3 行。
+- 3 个 worker 都是 noqueue，没有批量进程残留。kube-proxy RESTARTS 仍是 142/3/3/6。
+- 失败数：108 行合计 0。kube-proxy 重启增量：108 行合计 0。
+- 计时窗口内的 si：合计 132540KB，其中 75828KB 来自同一轮 spread CheckoutUser +10ms rep3（20261112T223820Z），其余 107 轮都 ≤5772KB；si>1000KB 的有 15 轮。这一轮的 avg 是 383.67，和 rep1 的 383.68 基本一样（rep2 为 382.06），没看到明显影响，但分析时要单独注明。
+- colocate 下 BrowseProduct/ViewCart 的 netem 包数（w1/w2/w3）：
+  - rep3：15/15/0（ViewCart +10ms 为 30/28/0），和"只有 ping"一致。
+  - rep1、rep2：87–90 / 87–90 / 0，比 ping 的 15 包多约 72–75 包。
+  - 原因（只读核对 order.txt）：这几轮在 colocate 内的顺序都排在某个 CheckoutUser 轮之后。checkout↔payment/email 是 w1↔w2 的跨节点调用，gRPC 长连接、HTTP/2 PING 或 TCP keepalive 在 netem 生效期间都有可能产生少量包。rep3 的 colocate 前 6 轮都没有跑过 Checkout，其中 5 轮计数正好是 15。例外是 rep3 ViewCart +10ms（colocate 内第 1 轮）为 30/28，多出约 15/13 包；它前面没有 Checkout，这个推断解释不了，原因未查明。业务请求本身不跨节点：所有轮次 avg 都约 4ms，加 10ms 时没有任何增长。这是根据顺序和计数做的推断，没有抓包验证。
+  - w3 在所有 colocate 轮次中都是 0。
+- 修复后的"等旧 Pod 删完"：12 次放置切换（每遍 4 次）都通过了，每次都生成了 pods-<placement>.txt。
+- 按用户要求重新启动 open-webui：`docker start open-webui`，04:24Z 启动；约 2 分钟后状态为 healthy，`curl http://localhost:3000/` 返回 200。mysql-exporter 1–3 没有启动（用户没要求）。
 
