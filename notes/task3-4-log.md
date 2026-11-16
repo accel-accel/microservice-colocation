@@ -626,4 +626,84 @@ shippingservice-57457d4b97-zklvh         1/1     Running   0          20m   10.2
   - w3 在所有 colocate 轮次中都是 0。
 - 修复后的"等旧 Pod 删完"：12 次放置切换（每遍 4 次）都通过了，每次都生成了 pods-<placement>.txt。
 - 按用户要求重新启动 open-webui：`docker start open-webui`，04:24Z 启动；约 2 分钟后状态为 healthy，`curl http://localhost:3000/` 返回 200。mysql-exporter 1–3 没有启动（用户没要求）。
+- 用户确认结果，4.5 节提交为 `1fcf7a4`（未 push）。mysql-exporter 1–3 按用户要求保持停止。2026-11-16 宿主机重启后，open-webui 因重启策略为 always 自动起来，05:10Z 状态 healthy、返回 200，我没有执行 docker start。
+
+## 阶段 5：分析
+
+### 5.1 跨节点 RPC 次数：scg.md 计数 vs 延迟反推（analysis/crossnode.py，只用标准库）
+- 模型：frontend 和 checkout 的下游调用都是串行的（scg.md 第 1、2 节），每次跨节点调用多 1 个 RTT，所以 avg(+X) − avg(0) ≈ X × C，C = 每次请求的跨节点调用次数。
+- scg.md 计数：按 placements/*.yaml 判断每条边两端是否在不同节点。ViewCart 取 k=0；Checkout 取 k=1，是三步之和（GET /product 13 + POST /cart 4 + POST /cart/checkout 20 = 37 次调用）。
+- 反推：avg 取 3 遍的平均；C_10_5 = (avg(+10) − avg(+5)) / 5（用户指定的公式），另外列出 C_5_0 和 C_10_0 作参考。
+
+  | 放置 | 行为 | scg 计数 / 总调用 | C_10_5 | C_5_0 | C_10_0 | C_10_5 − scg |
+  |---|---|---|---|---|---|---|
+  | default | BrowseProduct | 5 / 13 | 5.09 | 5.09 | 5.09 | +0.09 |
+  | default-b | BrowseProduct | 9 / 13 | 9.04 | 9.06 | 9.05 | +0.04 |
+  | colocate | BrowseProduct | 0 / 13 | −0.05 | 0.07 | 0.01 | −0.05 |
+  | spread | BrowseProduct | 13 / 13 | 13.01 | 13.10 | 13.05 | +0.01 |
+  | default | ViewCart | 5 / 12 | 5.00 | 5.05 | 5.03 | +0.00 |
+  | default-b | ViewCart | 8 / 12 | 8.03 | 8.07 | 8.05 | +0.03 |
+  | colocate | ViewCart | 0 / 12 | 0.02 | 0.02 | 0.02 | +0.02 |
+  | spread | ViewCart | 12 / 12 | 12.02 | 12.10 | 12.06 | +0.02 |
+  | default | Checkout:total | 18 / 37 | 18.09 | 18.19 | 18.14 | +0.09 |
+  | default-b | Checkout:total | 24 / 37 | 24.18 | 24.25 | 24.22 | +0.18 |
+  | colocate | Checkout:total | 8 / 37 | 7.96 | 8.17 | 8.07 | −0.04 |
+  | spread | Checkout:total | 37 / 37 | 37.28 | 37.38 | 37.33 | +0.28 |
+
+- 结论：12 项全部一致，C_10_5 和 scg 计数相差都在 ±0.3 以内。反推值整体略大于计数（最大是 spread Checkout 的 +0.28），可能来自 netem 排队或调度开销，这是推测，没有验证。colocate 的 BrowseProduct 和 ViewCart 反推值约为 0，和"业务请求不跨节点"一致，也和 4.5 节"多出的 netem 包不是业务请求"的判断一致。
+- 跨节点的边：BrowseProduct 在 default 下是 cart→redis、fe→ad、fe→cart、fe→rec、rec→pc，共 5 次；在 default-b 下是 fe→pc 6、fe→ad、fe→cart、rec→pc，共 9 次。colocate 下 Checkout 是 fe→checkout 1、checkout→cart 2、checkout→pc 1、checkout→currency 2、checkout→shipping 2，共 8 次，和 scg.md 4.1 节的 2k+6（k=1）一致。完整列表见脚本输出。
+
+### 5.2 画图脚本 analysis/plot.py（已写好，未运行；依赖还没装，等用户确认）
+- 系统 Python 3.14.4 里没有 matplotlib、numpy、pandas、scipy；有 pip 25.1.1 和 venv 模块。
+- 计划只装 2 个包到 analysis/.venv：matplotlib（PyPI 当前最新版是 3.11.2，会自动带上 contourpy、cycler、fonttools、kiwisolver、packaging、pillow、pyparsing、python-dateutil、six 等依赖）和 numpy。不装 pandas 和 scipy：拟合用 numpy.polyfit 和过原点最小二乘就够了。
+- .venv 不提交：需要在 .gitignore 里加一行 `analysis/.venv/`，改之前会先贴给用户。
+- 输出（results/figures/，不提交）：
+  - latency_{BrowseProduct,ViewCart,Checkout}.png：柱高是 3 遍 avg 的平均，误差棒下端是 3 遍 min 的平均，上端是 3 遍 p95_raw 的平均。
+  - crossnode_vs_increase.png：横轴是 crossnode.py 的 scg 计数，纵轴是 avg(+d) − avg(0)，d=5 和 d=10 各 12 个点；每个 d 画一条过原点的拟合线和一条普通最小二乘线（标注 R²）。
+  - reduction_table.csv 和 reduction_table.md：colocate 相对 default、default-b 的降幅 = (base − colocate) / base × 100%。
+- 只做了 ast 语法检查。
+- 用户确认 5.1 节的核对结果。按用户要求：
+  - plot.py 的柱状图加了 `ax.bar_label(bars, fmt="%.1f", fontsize=6, padding=1)`，标注的是柱高（3 遍 avg 的平均）。
+  - .gitignore 加了 `analysis/.venv/`，`git check-ignore` 已确认生效。
+  - 建 venv：`python3 -m venv analysis/.venv`（Python 3.14.4，pip 25.1.1）。
+  - 安装：`analysis/.venv/bin/pip install --only-binary=:all: matplotlib numpy`，rc=0。`--only-binary` 让 pip 只装预编译包，遇到需要从源码编译的会直接报错，而不是开始编译。日志在 results/pip-install.log，里面 Building / setup.py / tar.gz 出现 0 次，所有包都是 .whl。
+  - 装上的包：contourpy-1.4.0、cycler-0.12.1、fonttools-4.68.0、kiwisolver-1.5.1、matplotlib-3.11.2、numpy-2.5.5、packaging-26.3、pillow-13.0.0、pyparsing-3.3.3、python-dateutil-4.0.0、tzdata-2026.6。我之前列的依赖里有 six，实际没装；tzdata 是之前没列到的。
+  - plot.py 还没运行，等用户看完剩下的代码。
+
+### 5.3 结果：降幅表、拟合参数、局限
+- 运行：`analysis/.venv/bin/python analysis/plot.py`，rc=0。第一次运行后看图，柱顶标签离误差棒上端太近，把 bar_label 的 padding 从 1 改成 3（字号保持 6），重新生成，数字不变。终端输出存在 results/figures/plot-output.txt。
+- 生成了 4 张图（3 张柱状图 + 1 张散点图）和 2 个表格文件。之前我写的"5 张图"是我数错了，plot.py 本来就只设计了 4 张图。已复制到仓库的 figures/ 目录：latency_{BrowseProduct,ViewCart,Checkout}.png、crossnode_vs_increase.png、reduction_table.{md,csv}。
+
+降幅表（3 遍平均的 avg，单位 ms；降幅 = (基线 − colocate) / 基线 × 100%）：
+
+| 行为 | 加延迟 | colocate | default | 相对 default 降幅 | default-b | 相对 default-b 降幅 |
+|---|---|---|---|---|---|---|
+| BrowseProduct | 0 | 3.908 | 4.059 | 3.7% | 4.263 | 8.3% |
+| BrowseProduct | 5 | 4.250 | 29.520 | 85.6% | 49.568 | 91.4% |
+| BrowseProduct | 10 | 3.999 | 54.971 | 92.7% | 94.777 | 95.8% |
+| ViewCart（k=0） | 0 | 3.682 | 3.844 | 4.2% | 3.813 | 3.4% |
+| ViewCart | 5 | 3.763 | 29.098 | 87.1% | 44.144 | 91.5% |
+| ViewCart | 10 | 3.866 | 54.122 | 92.9% | 84.317 | 95.4% |
+| Checkout（k=1，三步） | 0 | 9.776 | 10.067 | 2.9% | 9.845 | 0.7% |
+| Checkout | 5 | 50.650 | 100.996 | 49.8% | 131.116 | 61.4% |
+| Checkout | 10 | 90.428 | 191.456 | 52.8% | 252.028 | 64.1% |
+
+- 0ms 那一档，各放置之间的差别都不到 0.5ms，这几行的降幅只是噪声量级，不能当作结论。
+
+拟合参数（横轴 = scg.md 跨节点调用次数，纵轴 = avg(+d) − avg(0)，每个 d 12 个点）：
+
+| 延迟 | 过原点斜率（ms/次） | 普通最小二乘斜率 | 截距（ms） | R² |
+|---|---|---|---|---|
+| +5ms | 5.0514 | 5.0458 | +0.113 | 0.99999 |
+| +10ms | 10.0825 | 10.0855 | −0.060 | 0.99999 |
+
+- 斜率约等于设置的 RTT（5 和 10），符合"每次跨节点调用多一个 RTT"的串行模型；斜率略大于设定值（约 1%），和 5.1 节"反推值略大于计数"一致。
+
+局限：
+1. kind 节点是同一台宿主机上的容器，CPU、内存、网络都不隔离；跨节点延迟完全是 netem 人为加的，真实集群的网络开销分布会不同。
+2. SCG 是从源码静态数出来的调用次数，没有用 Istio 等服务网格测实际流量，也没考虑消息大小和处理时间。论文用的是服务网格遥测数据。
+3. 默认放置基线不稳定：同一套 Deployment 两次调度结果不同（default 和 default-b），两者的 BrowseProduct +10ms 平均延迟分别是 54.971 和 94.777ms。所以"相对默认放置的降幅"取决于选哪个样本。
+4. colocate 下 BrowseProduct 和 ViewCart 有几轮出现约 72～75 个额外的跨节点 netem 包（见 4.5 节），来源没有确认（没有抓包）。延迟反推显示业务请求不跨节点（5.1 节），所以对结论影响很小。
+5. 有一轮（spread、Checkout、+10ms、rep3）计时窗口内 si 达到 75.8MB，其余各轮都不超过 5.8MB。这一轮平均值和另外两遍相近，没有剔除。
+6. 降幅高于论文的 58%：kind 里基础响应只有约 4ms（BrowseProduct 0ms 档），加的跨节点延迟占了响应时间的绝大部分；而 colocate 能把 BrowseProduct 和 ViewCart 的整个调用链放在同一节点上，跨节点调用次数为 0，所以降幅接近 100%。Checkout 仍有 8 次跨节点调用，降幅是 50%～64%，和论文的量级接近。
 
