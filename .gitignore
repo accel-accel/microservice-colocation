@@ -1,3 +1,11 @@
 microservices-demo/
-results/
+# raw data stays local; only the aggregated statistics and figures are tracked
+results/*
+!results/figures/
+results/figures/plot-output.txt
+!results/summary-all.csv
 analysis/.venv/
+__pycache__/
+# working logs stay local only
+notes/task3-4-log.md
+notes/deploy-log.md
