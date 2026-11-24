@@ -126,3 +126,9 @@ bash -n cloudlab/scripts/deploy-cluster.sh
 ```
 
 `cloudlab/config/nodes.env`、`.state/`、原始远端日志与结果被忽略；可提交汇总证据/文档/脚本。不要 git add -f 凭据、kubeconfig 或 token。所有旧 kind 功能/历史数据未修改；不自动 push。失败恢复见 [troubleshooting.md](docs/troubleshooting.md)。
+
+答辩展示图：`cloudlab/evidence/2026-11-24-presentation/` 提供中文PNG、矢量PDF和对照数据。重绘仅读取归档CSV，无需连接服务器或运行负载：
+
+```bash
+python3 cloudlab/online-boutique/plot-defense.py
+```

@@ -79,7 +79,12 @@ colocate保留原实验侧重Browse/Cart的分组设计，不是Checkout的最�
 ![BrowseProduct](../evidence/2026-11-24-pilot/latency_BrowseProduct.png)
 ![ViewCart](../evidence/2026-11-24-pilot/latency_ViewCart.png)
 ![Checkout](../evidence/2026-11-24-pilot/latency_Checkout.png)
-![RPC增量关系](../evidence/2026-11-24-pilot/crossnode_vs_increase.png)
+答辩展示改用下面两张中文对照图：第一张比较相同+10ms条件下的放置收益，第二张展示固定spread下0/5/10ms的业务耗时。
+
+![相同10ms下的放置对比](../evidence/2026-11-24-presentation/placement_comparison_10ms.png)
+![网络延迟分组对比](../evidence/2026-11-24-presentation/network_delay_comparison.png)
+
+[原RPC散点拟合图（保留为技术附图）](../evidence/2026-11-24-pilot/crossnode_vs_increase.png)
 
 过原点斜率分别5.024与9.597 ms/RPC；普通OLS的R²分别0.99907和0.99836，点数仅3和6。总体支持跨节点调用数与额外RTT共同决定增量的模型；小样本、短预热、部分布局和环境变化限制了可信范围，不声称完整复现或给出置信区间。
 

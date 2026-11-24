@@ -1,0 +1,7 @@
+{
+  "source_csv": "/home/qiankong/Projects/colocation/cloudlab/evidence/2026-11-24-pilot/summary-all.csv",
+  "sha256": "377eec01aaabdffd3150aa002a96686a92e9e4412ccb549628d8405a97bad406",
+  "scope": "Archived CloudLab pilot only; no new workload or remote commands executed",
+  "runs_in_source": 15,
+  "uncertainty": "One run per cell; no confidence intervals inferred"
+}

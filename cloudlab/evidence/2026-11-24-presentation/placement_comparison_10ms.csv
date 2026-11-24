@@ -1,0 +1,4 @@
+behaviour,extra_rtt_ms,spread_mean_ms,colocate_mean_ms,reduction_pct,spread_N,colocate_N,spread_cross_rpc,colocate_cross_rpc
+BrowseProductUser,10,147.55678629990143,49.757898263076065,66.27881406826945,20,19,12,0
+ViewCartUser,10,132.52243822211716,23.469089896621128,82.29047834353513,18,29,11,0
+CheckoutUser,10,406.6248357858058,168.46840480957326,58.5690813784144,14,21,34,8
