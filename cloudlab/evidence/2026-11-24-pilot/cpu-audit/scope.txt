@@ -1,0 +1,1 @@
+Post-pilot cumulative cgroup snapshot during placement checks; not measurement-window attribution.

@@ -1,0 +1,16 @@
+placement,class,delay_ms,rep,N,fail,failure_rate,avg_ms,min_ms,p95_raw_ms,cross_rpc,run_dir
+colocate,BrowseProductUser,0,1,16,0,0.0,39.389392437385595,32.30886799974542,80.745,0,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-colocate-20261124T072941Z-94rxhggd/BrowseProductUser
+colocate,CheckoutUser,0,1,18,0,0.0,91.50516550006513,67.58024200098589,153.775,8,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-colocate-20261124T072941Z-94rxhggd/CheckoutUser
+colocate,ViewCartUser,0,1,16,0,0.0,27.54588781260736,21.11578299991379,87.187,0,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-colocate-20261124T072941Z-94rxhggd/ViewCartUser
+colocate,BrowseProductUser,10,1,19,0,0.0,49.757898263076065,32.560215000557946,130.872,0,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-colocate-20261124T075421Z-adaspoge/BrowseProductUser
+colocate,CheckoutUser,10,1,21,0,0.0,168.46840480957326,149.24578299905988,238.175,8,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-colocate-20261124T075421Z-adaspoge/CheckoutUser
+colocate,ViewCartUser,10,1,29,0,0.0,23.469089896621128,21.472510999956285,25.122,0,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-colocate-20261124T075421Z-adaspoge/ViewCartUser
+spread,BrowseProductUser,0,1,18,0,0.0,32.95226294449094,29.10997200069687,61.962,12,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074038Z-dgrldg_t/BrowseProductUser
+spread,CheckoutUser,0,1,20,0,0.0,81.31801499980611,68.41582800007018,126.307,34,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074038Z-dgrldg_t/CheckoutUser
+spread,ViewCartUser,0,1,21,0,0.0,23.436384857199126,21.834148000380083,24.905,11,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074038Z-dgrldg_t/ViewCartUser
+spread,BrowseProductUser,5,1,18,0,0.0,89.4682541667559,86.30675300082657,95.188,12,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074424Z-d7x8cdll/BrowseProductUser
+spread,CheckoutUser,5,1,14,0,0.0,253.41967914300767,237.1162280005592,327.779,34,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074424Z-d7x8cdll/CheckoutUser
+spread,ViewCartUser,5,1,16,0,0.0,78.87868112493379,76.42972799931158,94.525,11,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074424Z-d7x8cdll/ViewCartUser
+spread,BrowseProductUser,10,1,20,0,0.0,147.55678629990143,145.31907900072838,150.771,12,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074818Z-4yymg5ku/BrowseProductUser
+spread,CheckoutUser,10,1,14,0,0.0,406.6248357858058,403.21943100025237,409.423,34,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074818Z-4yymg5ku/CheckoutUser
+spread,ViewCartUser,10,1,18,0,0.0,132.52243822211716,130.3073389999554,135.502,11,/home/qiankong/Projects/colocation/cloudlab/results/boutique-smoke-spread-20261124T074818Z-4yymg5ku/ViewCartUser

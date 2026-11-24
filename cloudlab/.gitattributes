@@ -1,0 +1,2 @@
+# Keep captured command output and CSV evidence byte-for-byte (including CRLF).
+evidence/** -whitespace

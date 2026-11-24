@@ -1,0 +1,14 @@
+{
+  "adservice": "node2",
+  "cartservice": "node2",
+  "checkoutservice": "node1",
+  "currencyservice": "node1",
+  "emailservice": "node2",
+  "frontend": "node1",
+  "paymentservice": "node2",
+  "productcatalogservice": "node2",
+  "recommendationservice": "node1",
+  "redis-cart": "node2",
+  "shippingservice": "node2",
+  "locust": "node1"
+}

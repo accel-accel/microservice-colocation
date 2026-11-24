@@ -1,0 +1,26 @@
+{
+  "node1": {
+    "cpu": {
+      "allocatable": 40.0,
+      "other_requests": 0.5700000000000001,
+      "planned_requests": 0.30000000000000004
+    },
+    "memory": {
+      "allocatable": 201285804032.0,
+      "other_requests": 494927872.0,
+      "planned_requests": 255852544.0
+    }
+  },
+  "node2": {
+    "cpu": {
+      "allocatable": 40.0,
+      "other_requests": 0.37,
+      "planned_requests": 1.27
+    },
+    "memory": {
+      "allocatable": 201285816320.0,
+      "other_requests": 348127232.0,
+      "planned_requests": 1178599424.0
+    }
+  }
+}

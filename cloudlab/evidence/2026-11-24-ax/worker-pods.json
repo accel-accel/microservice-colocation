@@ -1,0 +1,1035 @@
+{
+  "apiVersion": "v1",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "creationTimestamp": "2026-11-24T08:05:18Z",
+        "generateName": "ax-workers-545ddc67b9-",
+        "generation": 1,
+        "labels": {
+          "ate.dev/worker-pool": "ax-workers",
+          "pod-template-hash": "545ddc67b9"
+        },
+        "name": "ax-workers-545ddc67b9-x7hgn",
+        "namespace": "ate-workers",
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "ReplicaSet",
+            "name": "ax-workers-545ddc67b9",
+            "uid": "7c33df3c-0aef-4434-aa8a-33ac8284fdde"
+          }
+        ],
+        "resourceVersion": "8290",
+        "uid": "7473015e-005d-43af-a78f-7ac090892208"
+      },
+      "spec": {
+        "affinity": {},
+        "containers": [
+          {
+            "args": [
+              "--pod-uid=$(POD_UID)",
+              "--pod-ips=$(POD_IPS)",
+              "--atunnel-listen-address=:443",
+              "--atunnel-connect-listen-address=:8443",
+              "--atunnel-credential-bundle=/run/podidentity.podcert.ate.dev/credential-bundle.pem",
+              "--atunnel-trust-bundle=/run/podidentity.podcert.ate.dev/trust-bundle.pem",
+              "--atunnel-client-identity=spiffe://cluster.local/ns/ate-system/sa/atenet-router",
+              "--atunnel-egress-listen-address=0.0.0.0:15001",
+              "--atunnel-egress-trust-bundle=/run/servicedns.podcert.ate.dev/trust-bundle.pem",
+              "--dns-egress-policy=enforce-in-atunnel",
+              "--preview="
+            ],
+            "env": [
+              {
+                "name": "POD_UID",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.uid"
+                  }
+                }
+              },
+              {
+                "name": "POD_NAMESPACE",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.namespace"
+                  }
+                }
+              },
+              {
+                "name": "WORKER_POOL_NAME",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.labels['ate.dev/worker-pool']"
+                  }
+                }
+              },
+              {
+                "name": "POD_NAME",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.name"
+                  }
+                }
+              },
+              {
+                "name": "NODE_NAME",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "spec.nodeName"
+                  }
+                }
+              },
+              {
+                "name": "POD_IPS",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "status.podIPs"
+                  }
+                }
+              },
+              {
+                "name": "OTEL_EXPORTER_OTLP_ENDPOINT",
+                "value": "http://opentelemetry-collector.otel-system.svc:4317"
+              },
+              {
+                "name": "OTEL_RESOURCE_ATTRIBUTES",
+                "value": "k8s.namespace.name=$(POD_NAMESPACE),k8s.pod.name=$(POD_NAME),k8s.pod.uid=$(POD_UID),k8s.node.name=$(NODE_NAME),service.instance.id=$(POD_UID)"
+              },
+              {
+                "name": "OTEL_METRIC_EXPORT_INTERVAL",
+                "value": "10000"
+              },
+              {
+                "name": "OTEL_METRIC_EXPORT_TIMEOUT",
+                "value": "10000"
+              },
+              {
+                "name": "OTEL_LOGS_EXPORTER",
+                "value": "otlp,console"
+              }
+            ],
+            "image": "ghcr.io/agent-substrate/substrate/ateworker-gvisor:v1.0.0@sha256:f8987236c6256f58c4b2625e543b43f4ae4bdded6ee6821c03d966effb7c0f17",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "worker",
+            "ports": [
+              {
+                "containerPort": 443,
+                "name": "https",
+                "protocol": "TCP"
+              },
+              {
+                "containerPort": 8443,
+                "name": "connect",
+                "protocol": "TCP"
+              },
+              {
+                "containerPort": 8080,
+                "name": "readyz",
+                "protocol": "TCP"
+              }
+            ],
+            "readinessProbe": {
+              "failureThreshold": 3,
+              "httpGet": {
+                "path": "/readyz",
+                "port": "readyz",
+                "scheme": "HTTP"
+              },
+              "periodSeconds": 10,
+              "successThreshold": 1,
+              "timeoutSeconds": 1
+            },
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "1Gi"
+              },
+              "requests": {
+                "cpu": "250m",
+                "memory": "1Gi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "appArmorProfile": {
+                "type": "Unconfined"
+              },
+              "capabilities": {
+                "add": [
+                  "NET_ADMIN",
+                  "SYS_ADMIN",
+                  "SETUID",
+                  "SETGID",
+                  "DAC_OVERRIDE",
+                  "FOWNER",
+                  "CHOWN",
+                  "NET_RAW",
+                  "SETFCAP"
+                ],
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "privileged": false,
+              "runAsGroup": 0,
+              "runAsUser": 0,
+              "seccompProfile": {
+                "type": "Unconfined"
+              }
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/run/worker-capacity",
+                "name": "worker-capacity",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/var/lib/ate",
+                "mountPropagation": "HostToContainer",
+                "name": "ate-base"
+              },
+              {
+                "mountPath": "/run/podidentity.podcert.ate.dev",
+                "name": "atunnel-identity",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/run/servicedns.podcert.ate.dev",
+                "name": "atunnel-egress-trust",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-mqfc7",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "enableServiceLinks": true,
+        "nodeName": "node1",
+        "nodeSelector": {
+          "cloudlab-node": "node1"
+        },
+        "preemptionPolicy": "PreemptLowerPriority",
+        "priority": 0,
+        "restartPolicy": "Always",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+          "runAsGroup": 0,
+          "runAsUser": 0
+        },
+        "serviceAccount": "ateworker",
+        "serviceAccountName": "ateworker",
+        "terminationGracePeriodSeconds": 3600,
+        "tolerations": [
+          {
+            "effect": "NoSchedule",
+            "key": "ate.dev/sandboxClass",
+            "operator": "Equal",
+            "value": "gvisor"
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/not-ready",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/unreachable",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          }
+        ],
+        "volumes": [
+          {
+            "downwardAPI": {
+              "defaultMode": 420,
+              "items": [
+                {
+                  "path": "cpu_millicores",
+                  "resourceFieldRef": {
+                    "containerName": "worker",
+                    "divisor": "1m",
+                    "resource": "limits.cpu"
+                  }
+                },
+                {
+                  "path": "memory_bytes",
+                  "resourceFieldRef": {
+                    "containerName": "worker",
+                    "divisor": "1",
+                    "resource": "limits.memory"
+                  }
+                }
+              ]
+            },
+            "name": "worker-capacity"
+          },
+          {
+            "hostPath": {
+              "path": "/var/lib/ate",
+              "type": "DirectoryOrCreate"
+            },
+            "name": "ate-base"
+          },
+          {
+            "name": "atunnel-identity",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "podCertificate": {
+                    "credentialBundlePath": "credential-bundle.pem",
+                    "keyType": "ECDSAP256",
+                    "signerName": "podidentity.podcert.ate.dev/identity"
+                  }
+                },
+                {
+                  "clusterTrustBundle": {
+                    "labelSelector": {
+                      "matchLabels": {
+                        "podcert.ate.dev/canarying": "live"
+                      }
+                    },
+                    "path": "trust-bundle.pem",
+                    "signerName": "podidentity.podcert.ate.dev/identity"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "atunnel-egress-trust",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "clusterTrustBundle": {
+                    "labelSelector": {
+                      "matchLabels": {
+                        "podcert.ate.dev/canarying": "live"
+                      }
+                    },
+                    "path": "trust-bundle.pem",
+                    "signerName": "servicedns.podcert.ate.dev/identity"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "kube-api-access-mqfc7",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "serviceAccountToken": {
+                    "expirationSeconds": 3607,
+                    "path": "token"
+                  }
+                },
+                {
+                  "configMap": {
+                    "items": [
+                      {
+                        "key": "ca.crt",
+                        "path": "ca.crt"
+                      }
+                    ],
+                    "name": "kube-root-ca.crt"
+                  }
+                },
+                {
+                  "downwardAPI": {
+                    "items": [
+                      {
+                        "fieldRef": {
+                          "apiVersion": "v1",
+                          "fieldPath": "metadata.namespace"
+                        },
+                        "path": "namespace"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "status": {
+        "allocatedResources": {
+          "cpu": "250m",
+          "memory": "1Gi"
+        },
+        "conditions": [
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:19Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodReadyToStartContainers"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:18Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Initialized"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:23Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Ready"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:23Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "ContainersReady"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:18Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodScheduled"
+          }
+        ],
+        "containerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "250m",
+              "memory": "1Gi"
+            },
+            "containerID": "containerd://d884c3bc79397aca5ed91ffaa86418bb934ef49792b7245204960496896e426e",
+            "image": "sha256:a4f822f0a94cbeefb9d2e92bcbb75a7c7f45be5b1fa4cc418253d8a3053c7fd9",
+            "imageID": "ghcr.io/agent-substrate/substrate/ateworker-gvisor@sha256:f8987236c6256f58c4b2625e543b43f4ae4bdded6ee6821c03d966effb7c0f17",
+            "lastState": {},
+            "name": "worker",
+            "ready": true,
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "1Gi"
+              },
+              "requests": {
+                "cpu": "250m",
+                "memory": "1Gi"
+              }
+            },
+            "restartCount": 0,
+            "started": true,
+            "state": {
+              "running": {
+                "startedAt": "2026-11-24T08:05:22Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 0,
+                "supplementalGroups": [
+                  0
+                ],
+                "uid": 0
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/run/worker-capacity",
+                "name": "worker-capacity",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              },
+              {
+                "mountPath": "/var/lib/ate",
+                "name": "ate-base"
+              },
+              {
+                "mountPath": "/run/podidentity.podcert.ate.dev",
+                "name": "atunnel-identity",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              },
+              {
+                "mountPath": "/run/servicedns.podcert.ate.dev",
+                "name": "atunnel-egress-trust",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-mqfc7",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "hostIP": "10.10.1.2",
+        "hostIPs": [
+          {
+            "ip": "10.10.1.2"
+          }
+        ],
+        "observedGeneration": 1,
+        "phase": "Running",
+        "podIP": "10.244.1.38",
+        "podIPs": [
+          {
+            "ip": "10.244.1.38"
+          }
+        ],
+        "qosClass": "Burstable",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "memory": "1Gi"
+          },
+          "requests": {
+            "cpu": "232m",
+            "memory": "1Gi"
+          }
+        },
+        "startTime": "2026-11-24T08:05:18Z"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "creationTimestamp": "2026-11-24T08:05:58Z",
+        "generateName": "cloudlab-node2-5d5564c44b-",
+        "generation": 1,
+        "labels": {
+          "ate.dev/worker-pool": "cloudlab-node2",
+          "pod-template-hash": "5d5564c44b"
+        },
+        "name": "cloudlab-node2-5d5564c44b-6sbl9",
+        "namespace": "ate-workers",
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "ReplicaSet",
+            "name": "cloudlab-node2-5d5564c44b",
+            "uid": "3d92103b-3061-4da8-9778-41a4fce6f5c8"
+          }
+        ],
+        "resourceVersion": "8484",
+        "uid": "a0b2c6ac-45aa-40ef-8b25-ddee59563398"
+      },
+      "spec": {
+        "affinity": {},
+        "containers": [
+          {
+            "args": [
+              "--pod-uid=$(POD_UID)",
+              "--pod-ips=$(POD_IPS)",
+              "--atunnel-listen-address=:443",
+              "--atunnel-connect-listen-address=:8443",
+              "--atunnel-credential-bundle=/run/podidentity.podcert.ate.dev/credential-bundle.pem",
+              "--atunnel-trust-bundle=/run/podidentity.podcert.ate.dev/trust-bundle.pem",
+              "--atunnel-client-identity=spiffe://cluster.local/ns/ate-system/sa/atenet-router",
+              "--atunnel-egress-listen-address=0.0.0.0:15001",
+              "--atunnel-egress-trust-bundle=/run/servicedns.podcert.ate.dev/trust-bundle.pem",
+              "--dns-egress-policy=enforce-in-atunnel",
+              "--preview="
+            ],
+            "env": [
+              {
+                "name": "POD_UID",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.uid"
+                  }
+                }
+              },
+              {
+                "name": "POD_NAMESPACE",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.namespace"
+                  }
+                }
+              },
+              {
+                "name": "WORKER_POOL_NAME",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.labels['ate.dev/worker-pool']"
+                  }
+                }
+              },
+              {
+                "name": "POD_NAME",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "metadata.name"
+                  }
+                }
+              },
+              {
+                "name": "NODE_NAME",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "spec.nodeName"
+                  }
+                }
+              },
+              {
+                "name": "POD_IPS",
+                "valueFrom": {
+                  "fieldRef": {
+                    "apiVersion": "v1",
+                    "fieldPath": "status.podIPs"
+                  }
+                }
+              },
+              {
+                "name": "OTEL_EXPORTER_OTLP_ENDPOINT",
+                "value": "http://opentelemetry-collector.otel-system.svc:4317"
+              },
+              {
+                "name": "OTEL_RESOURCE_ATTRIBUTES",
+                "value": "k8s.namespace.name=$(POD_NAMESPACE),k8s.pod.name=$(POD_NAME),k8s.pod.uid=$(POD_UID),k8s.node.name=$(NODE_NAME),service.instance.id=$(POD_UID)"
+              },
+              {
+                "name": "OTEL_METRIC_EXPORT_INTERVAL",
+                "value": "10000"
+              },
+              {
+                "name": "OTEL_METRIC_EXPORT_TIMEOUT",
+                "value": "10000"
+              },
+              {
+                "name": "OTEL_LOGS_EXPORTER",
+                "value": "otlp,console"
+              }
+            ],
+            "image": "ghcr.io/agent-substrate/substrate/ateworker-gvisor:v1.0.0@sha256:f8987236c6256f58c4b2625e543b43f4ae4bdded6ee6821c03d966effb7c0f17",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "worker",
+            "ports": [
+              {
+                "containerPort": 443,
+                "name": "https",
+                "protocol": "TCP"
+              },
+              {
+                "containerPort": 8443,
+                "name": "connect",
+                "protocol": "TCP"
+              },
+              {
+                "containerPort": 8080,
+                "name": "readyz",
+                "protocol": "TCP"
+              }
+            ],
+            "readinessProbe": {
+              "failureThreshold": 3,
+              "httpGet": {
+                "path": "/readyz",
+                "port": "readyz",
+                "scheme": "HTTP"
+              },
+              "periodSeconds": 10,
+              "successThreshold": 1,
+              "timeoutSeconds": 1
+            },
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "1Gi"
+              },
+              "requests": {
+                "cpu": "250m",
+                "memory": "1Gi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "appArmorProfile": {
+                "type": "Unconfined"
+              },
+              "capabilities": {
+                "add": [
+                  "NET_ADMIN",
+                  "SYS_ADMIN",
+                  "SETUID",
+                  "SETGID",
+                  "DAC_OVERRIDE",
+                  "FOWNER",
+                  "CHOWN",
+                  "NET_RAW",
+                  "SETFCAP"
+                ],
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "privileged": false,
+              "runAsGroup": 0,
+              "runAsUser": 0,
+              "seccompProfile": {
+                "type": "Unconfined"
+              }
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/run/worker-capacity",
+                "name": "worker-capacity",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/var/lib/ate",
+                "mountPropagation": "HostToContainer",
+                "name": "ate-base"
+              },
+              {
+                "mountPath": "/run/podidentity.podcert.ate.dev",
+                "name": "atunnel-identity",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/run/servicedns.podcert.ate.dev",
+                "name": "atunnel-egress-trust",
+                "readOnly": true
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-62r5h",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "enableServiceLinks": true,
+        "nodeName": "node2",
+        "nodeSelector": {
+          "cloudlab-node": "node2"
+        },
+        "preemptionPolicy": "PreemptLowerPriority",
+        "priority": 0,
+        "restartPolicy": "Always",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+          "runAsGroup": 0,
+          "runAsUser": 0
+        },
+        "serviceAccount": "ateworker",
+        "serviceAccountName": "ateworker",
+        "terminationGracePeriodSeconds": 3600,
+        "tolerations": [
+          {
+            "effect": "NoSchedule",
+            "key": "ate.dev/sandboxClass",
+            "operator": "Equal",
+            "value": "gvisor"
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/not-ready",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/unreachable",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          }
+        ],
+        "volumes": [
+          {
+            "downwardAPI": {
+              "defaultMode": 420,
+              "items": [
+                {
+                  "path": "cpu_millicores",
+                  "resourceFieldRef": {
+                    "containerName": "worker",
+                    "divisor": "1m",
+                    "resource": "limits.cpu"
+                  }
+                },
+                {
+                  "path": "memory_bytes",
+                  "resourceFieldRef": {
+                    "containerName": "worker",
+                    "divisor": "1",
+                    "resource": "limits.memory"
+                  }
+                }
+              ]
+            },
+            "name": "worker-capacity"
+          },
+          {
+            "hostPath": {
+              "path": "/var/lib/ate",
+              "type": "DirectoryOrCreate"
+            },
+            "name": "ate-base"
+          },
+          {
+            "name": "atunnel-identity",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "podCertificate": {
+                    "credentialBundlePath": "credential-bundle.pem",
+                    "keyType": "ECDSAP256",
+                    "signerName": "podidentity.podcert.ate.dev/identity"
+                  }
+                },
+                {
+                  "clusterTrustBundle": {
+                    "labelSelector": {
+                      "matchLabels": {
+                        "podcert.ate.dev/canarying": "live"
+                      }
+                    },
+                    "path": "trust-bundle.pem",
+                    "signerName": "podidentity.podcert.ate.dev/identity"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "atunnel-egress-trust",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "clusterTrustBundle": {
+                    "labelSelector": {
+                      "matchLabels": {
+                        "podcert.ate.dev/canarying": "live"
+                      }
+                    },
+                    "path": "trust-bundle.pem",
+                    "signerName": "servicedns.podcert.ate.dev/identity"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "kube-api-access-62r5h",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "serviceAccountToken": {
+                    "expirationSeconds": 3607,
+                    "path": "token"
+                  }
+                },
+                {
+                  "configMap": {
+                    "items": [
+                      {
+                        "key": "ca.crt",
+                        "path": "ca.crt"
+                      }
+                    ],
+                    "name": "kube-root-ca.crt"
+                  }
+                },
+                {
+                  "downwardAPI": {
+                    "items": [
+                      {
+                        "fieldRef": {
+                          "apiVersion": "v1",
+                          "fieldPath": "metadata.namespace"
+                        },
+                        "path": "namespace"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "status": {
+        "allocatedResources": {
+          "cpu": "250m",
+          "memory": "1Gi"
+        },
+        "conditions": [
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:59Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodReadyToStartContainers"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:58Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Initialized"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:06:02Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Ready"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:06:02Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "ContainersReady"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-11-24T08:05:58Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodScheduled"
+          }
+        ],
+        "containerStatuses": [
+          {
+            "allocatedResources": {
+              "cpu": "250m",
+              "memory": "1Gi"
+            },
+            "containerID": "containerd://8fda9e6f560b88b1de8a4716fb6e22eefc6c89d85a6d373fec76ca4c00f6777e",
+            "image": "sha256:a4f822f0a94cbeefb9d2e92bcbb75a7c7f45be5b1fa4cc418253d8a3053c7fd9",
+            "imageID": "ghcr.io/agent-substrate/substrate/ateworker-gvisor@sha256:f8987236c6256f58c4b2625e543b43f4ae4bdded6ee6821c03d966effb7c0f17",
+            "lastState": {},
+            "name": "worker",
+            "ready": true,
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "1Gi"
+              },
+              "requests": {
+                "cpu": "250m",
+                "memory": "1Gi"
+              }
+            },
+            "restartCount": 0,
+            "started": true,
+            "state": {
+              "running": {
+                "startedAt": "2026-11-24T08:06:01Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 0,
+                "supplementalGroups": [
+                  0
+                ],
+                "uid": 0
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/run/worker-capacity",
+                "name": "worker-capacity",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              },
+              {
+                "mountPath": "/var/lib/ate",
+                "name": "ate-base"
+              },
+              {
+                "mountPath": "/run/podidentity.podcert.ate.dev",
+                "name": "atunnel-identity",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              },
+              {
+                "mountPath": "/run/servicedns.podcert.ate.dev",
+                "name": "atunnel-egress-trust",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              },
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-62r5h",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "hostIP": "10.10.1.3",
+        "hostIPs": [
+          {
+            "ip": "10.10.1.3"
+          }
+        ],
+        "observedGeneration": 1,
+        "phase": "Running",
+        "podIP": "10.244.2.39",
+        "podIPs": [
+          {
+            "ip": "10.244.2.39"
+          }
+        ],
+        "qosClass": "Burstable",
+        "resources": {
+          "limits": {
+            "cpu": "1",
+            "memory": "1Gi"
+          },
+          "requests": {
+            "cpu": "232m",
+            "memory": "1Gi"
+          }
+        },
+        "startTime": "2026-11-24T08:05:58Z"
+      }
+    }
+  ],
+  "kind": "List",
+  "metadata": {
+    "resourceVersion": ""
+  }
+}

@@ -1,0 +1,35 @@
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata:
+  atespace: default
+  name: cloudlab-smoke-cdacb7ef
+spec:
+  commands:
+  - sh
+  - -c
+  - echo cloudlab-agent-smoke; sleep 300
+  debug: true
+  profile:
+    image: ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+---
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata:
+  atespace: default
+  name: cloudlab-smoke-f3508ad1
+spec:
+  commands:
+  - sh
+  - -c
+  - echo cloudlab-agent-smoke; sleep 300
+  debug: true
+  profile:
+    image: ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi

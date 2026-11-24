@@ -1,0 +1,50 @@
+task.ax.io/cloudlab-smoke-cdacb7ef created
+task.ax.io/cloudlab-smoke-f3508ad1 created
+task.ax.io/cloudlab-smoke-cdacb7ef resumed
+task.ax.io/cloudlab-smoke-f3508ad1 resumed
+Name:         cloudlab-smoke-cdacb7ef
+Atespace:     default
+UID:          6157c714-cb47-46ea-bfb6-22c8231b76f3
+State:        Working
+Actor:        cloudlab-smoke-cdacb7ef
+Actor UID:    37376ac0-e90c-42b8-8240-fb36f2d56067
+Template:     default/ax-92d3da36afb24cbf
+Attempt:      1
+Session ID:   6157c714-cb47-46ea-bfb6-22c8231b76f3
+Image:        ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c
+Resources:    cpu=500m memory=512Mi
+Commands:     [sh -c echo cloudlab-agent-smoke; sleep 300]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+runtime-ok
+Linux actor 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+total 0
+drwxrwxrwx 3 1000 1000  60 Nov 24 08:09 .
+drwxr-xr-x 1 root root 120 Nov 24 08:09 ..
+drwxr-xr-x 2 1000 1000  60 Nov 24 08:09 .ax
+Name:         cloudlab-smoke-f3508ad1
+Atespace:     default
+UID:          56a8ae83-1380-44f2-b7a7-68868c431e49
+State:        Working
+Actor:        cloudlab-smoke-f3508ad1
+Actor UID:    1fd45ef4-c572-4704-9704-523b1e61aeef
+Template:     default/ax-92d3da36afb24cbf
+Attempt:      1
+Session ID:   56a8ae83-1380-44f2-b7a7-68868c431e49
+Image:        ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c
+Resources:    cpu=500m memory=512Mi
+Commands:     [sh -c echo cloudlab-agent-smoke; sleep 300]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+runtime-ok
+Linux actor 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+total 0
+drwxrwxrwx 3 1000 1000  60 Nov 24 08:09 .
+drwxr-xr-x 1 root root 120 Nov 24 08:09 ..
+drwxr-xr-x 2 1000 1000  60 Nov 24 08:09 .ax

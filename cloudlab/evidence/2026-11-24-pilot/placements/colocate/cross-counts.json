@@ -1,0 +1,14 @@
+{
+  "BrowseProductUser": {
+    "cross_rpc": 0,
+    "total_rpc": 13
+  },
+  "ViewCartUser": {
+    "cross_rpc": 0,
+    "total_rpc": 12
+  },
+  "CheckoutUser": {
+    "cross_rpc": 8,
+    "total_rpc": 37
+  }
+}

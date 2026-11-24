@@ -1,0 +1,22 @@
+ax version v0.4.0-rc.1 (API v1alpha1)
+NAME                      ATESPACE   STATE       ACTOR                     AGE
+cloudlab-smoke-89d77304   default    Suspended   cloudlab-smoke-89d77304   2m
+cloudlab-smoke-5047c6f9   default    Suspended   cloudlab-smoke-5047c6f9   2m
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                                                SELECTOR
+deployment.apps/ax-server   1/1     1            1           3m42s   ax-server    ghcr.io/google/ax/ax-server@sha256:95737151ccc54fdb8d99a8a8674f11777d7b08b7108a7b80820a1c502bb71223   app.kubernetes.io/name=ax-server
+
+NAME                           READY   AGE     CONTAINERS   IMAGES
+statefulset.apps/ax-postgres   1/1     3m59s   postgres     postgres:17-alpine
+
+NAME                             READY   STATUS    RESTARTS        AGE     IP            NODE    NOMINATED NODE   READINESS GATES
+pod/ax-postgres-0                1/1     Running   0               3m59s   10.244.1.39   node1   <none>           <none>
+pod/ax-server-5c7d6ddff5-8jgfb   1/1     Running   1 (3m39s ago)   3m42s   10.244.1.40   node1   <none>           <none>
+NAME                                DESIRED   REPLICAS   READY   SANDBOXCONFIG    RESOLVED   AGE
+workerpool.ate.dev/ax-workers       1         1          1       gvisor-default   True       4m7s
+workerpool.ate.dev/cloudlab-node2   1         1          1       gvisor-default   True       3m27s
+
+NAME                                  READY   STATUS    RESTARTS   AGE     IP            NODE    NOMINATED NODE   READINESS GATES
+pod/ax-workers-545ddc67b9-x7hgn       1/1     Running   0          4m7s    10.244.1.38   node1   <none>           <none>
+pod/cloudlab-node2-5d5564c44b-6sbl9   1/1     Running   0          3m27s   10.244.2.39   node2   <none>           <none>
+ok
+ok

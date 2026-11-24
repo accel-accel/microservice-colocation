@@ -1,0 +1,1 @@
+Two Ready physical worker nodes verified; two runtime tasks executed. Task physical-node correlation: ['node1', 'node2']; only this recorded mapping is evidence, no unobserved migration claim.

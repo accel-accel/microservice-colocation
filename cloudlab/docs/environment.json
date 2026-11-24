@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-24",
+  "experiment": "qiankong-327603",
+  "project": "UKY-CloudNetSys",
+  "profile": "small-lan",
+  "expires_at_from_user_screenshot": "2026-11-25T06:11:00+08:00",
+  "kubernetes": "1.37.1",
+  "containerd": "2.2.6",
+  "flannel": "v0.28.10",
+  "cni_backend": "host-gw",
+  "nodes": {
+    "node0": {
+      "role": "control-plane",
+      "internal_ip": "10.10.1.1"
+    },
+    "node1": {
+      "role": "worker",
+      "internal_ip": "10.10.1.2"
+    },
+    "node2": {
+      "role": "worker",
+      "internal_ip": "10.10.1.3"
+    }
+  },
+  "observed_common_hardware": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "6.8.0-149-generic",
+    "cpu": "Intel Xeon Silver 4114",
+    "logical_cpus": 40,
+    "memory_reported": "187 GiB",
+    "default_shell": "/bin/bash",
+    "experiment_nic": "enp94s0f1np1",
+    "management_nic": "eno1"
+  },
+  "boutique_source_head": "c7cb6d5bfd6ea3aed768634ebbcb98cb7a523712",
+  "boutique_source_tag_v0_10_7": "5b608cb1dfe317d05e4f1bb8c99b7618452fde87",
+  "source_diff_vs_v0_10_7_src": "",
+  "kind_tag_task4_done": "483482bb81767d2e0cc3ee11dff93423a9007947",
+  "sha256": {
+    "microservices-demo/release/kubernetes-manifests.yaml": "ae3c20181c051048e6a5cae51fa530681affa4043ba60ae95d4f39e1262f2744",
+    "k8s/locust/locustfile.py": "ccfb89be17ddf8e9c7f33343fab3ee6139289916cbd63b0c2fb9f2db6eb2f6ef",
+    "results/summary-all.csv": "63a33e80be8a62d4613b93fc48e2d95ea20189479a8fd0e446aa38c279463895"
+  },
+  "network_constraint": "Public interface addresses, DHCP and default routes must remain unchanged; snapshot assertion at every cluster stage",
+  "historical_kind_rows": 108
+}

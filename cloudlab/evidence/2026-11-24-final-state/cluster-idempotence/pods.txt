@@ -1,0 +1,55 @@
+NAMESPACE                          NAME                                         READY   STATUS      RESTARTS        AGE     IP            NODE    NOMINATED NODE   READINESS GATES
+ate-system                         ate-api-server-57b5b74fdd-kz56d              2/2     Running     0               4m3s    10.244.2.28   node2   <none>           <none>
+ate-system                         ate-controller-5ff7d7c685-bqcmd              1/1     Running     0               4m3s    10.244.2.29   node2   <none>           <none>
+ate-system                         ate-idp-server-5dc6b9d7c4-j64gp              1/1     Running     0               4m3s    10.244.2.35   node2   <none>           <none>
+ate-system                         atelet-nqhpk                                 2/2     Running     0               4m3s    10.244.1.37   node1   <none>           <none>
+ate-system                         atelet-zc2xw                                 2/2     Running     0               4m3s    10.244.2.32   node2   <none>           <none>
+ate-system                         atenet-egress-747cdd5b49-p92pl               3/3     Running     0               4m1s    10.244.2.38   node2   <none>           <none>
+ate-system                         atenet-router-5f7b55786c-lh52f               2/2     Running     0               4m3s    10.244.2.36   node2   <none>           <none>
+ate-system                         k8s-credential-provider-76967f66b6-jkxnc     1/1     Running     0               4m2s    10.244.2.37   node2   <none>           <none>
+ate-system                         postgres-0                                   2/2     Running     0               4m25s   10.244.1.35   node1   <none>           <none>
+ate-system                         rustfs-56fcb6f968-4q8gz                      1/1     Running     0               4m3s    10.244.1.36   node1   <none>           <none>
+ate-system                         rustfs-bucket-init-qxvpn                     0/1     Completed   0               4m3s    10.244.2.31   node2   <none>           <none>
+ate-workers                        ax-workers-545ddc67b9-x7hgn                  1/1     Running     0               2m52s   10.244.1.38   node1   <none>           <none>
+ate-workers                        cloudlab-node2-5d5564c44b-6sbl9              1/1     Running     0               2m12s   10.244.2.39   node2   <none>           <none>
+ax-system                          ax-postgres-0                                1/1     Running     0               2m44s   10.244.1.39   node1   <none>           <none>
+ax-system                          ax-server-5c7d6ddff5-8jgfb                   1/1     Running     1 (2m24s ago)   2m27s   10.244.1.40   node1   <none>           <none>
+boutique-cloudlab                  adservice-5fc9969686-x2nkb                   1/1     Running     1 (5m51s ago)   6m53s   10.244.1.30   node1   <none>           <none>
+boutique-cloudlab                  cartservice-64959cbfbc-gspt8                 1/1     Running     0               6m47s   10.244.1.33   node1   <none>           <none>
+boutique-cloudlab                  checkoutservice-856cdcb8d5-2znzf             1/1     Running     0               6m52s   10.244.2.26   node2   <none>           <none>
+boutique-cloudlab                  currencyservice-645db8db66-5l9b9             1/1     Running     0               8m5s    10.244.1.26   node1   <none>           <none>
+boutique-cloudlab                  emailservice-86c48bb447-5txjz                1/1     Running     0               8m5s    10.244.2.25   node2   <none>           <none>
+boutique-cloudlab                  frontend-845b546f57-b72qk                    1/1     Running     0               8m3s    10.244.1.27   node1   <none>           <none>
+boutique-cloudlab                  locust-c9c5b5d57-qcwfm                       1/1     Running     0               7m59s   10.244.1.29   node1   <none>           <none>
+boutique-cloudlab                  paymentservice-74d775bb7f-smvm9              1/1     Running     0               45m     10.244.2.5    node2   <none>           <none>
+boutique-cloudlab                  productcatalogservice-7bdbd7b6d-qbs82        1/1     Running     0               6m50s   10.244.1.32   node1   <none>           <none>
+boutique-cloudlab                  recommendationservice-77b5f65bb6-vh77c       1/1     Running     0               8m2s    10.244.1.28   node1   <none>           <none>
+boutique-cloudlab                  redis-cart-78c9746fb-vm7zj                   1/1     Running     0               6m46s   10.244.1.34   node1   <none>           <none>
+boutique-cloudlab                  shippingservice-65fbdb8d6b-ttwbn             1/1     Running     0               6m52s   10.244.1.31   node1   <none>           <none>
+cl-policy-e4bf42e5                 client                                       1/1     Running     0               9m9s    10.244.2.23   node2   <none>           <none>
+cl-policy-e4bf42e5                 server                                       1/1     Running     0               9m9s    10.244.1.24   node1   <none>           <none>
+cl-policy-fabcf233                 client                                       0/1     Completed   0               33m     10.244.2.8    node2   <none>           <none>
+cl-policy-fabcf233                 server                                       0/1     Completed   0               33m     10.244.1.16   node1   <none>           <none>
+cl-verify-hy0vdp9i                 node1                                        1/1     Running     0               46m     10.244.1.4    node1   <none>           <none>
+cl-verify-hy0vdp9i                 node2                                        1/1     Running     0               46m     10.244.2.2    node2   <none>           <none>
+cl-verify-t7fju3yt                 node1                                        1/1     Running     4 (5m5s ago)    45m     10.244.1.14   node1   <none>           <none>
+cl-verify-t7fju3yt                 node2                                        1/1     Running     4 (5m5s ago)    45m     10.244.2.6    node2   <none>           <none>
+kube-flannel                       kube-flannel-ds-glnzb                        1/1     Running     0               47m     10.10.1.3     node2   <none>           <none>
+kube-flannel                       kube-flannel-ds-llgcl                        1/1     Running     0               47m     10.10.1.1     node0   <none>           <none>
+kube-flannel                       kube-flannel-ds-s54wm                        1/1     Running     0               47m     10.10.1.2     node1   <none>           <none>
+kube-system                        cloudlab-policy-4hxf5                        1/1     Running     0               9m18s   10.10.1.2     node1   <none>           <none>
+kube-system                        cloudlab-policy-849d9                        1/1     Running     0               9m31s   10.10.1.1     node0   <none>           <none>
+kube-system                        cloudlab-policy-bcwp8                        1/1     Running     0               9m24s   10.10.1.3     node2   <none>           <none>
+kube-system                        coredns-559f6c778d-66dvn                     1/1     Running     0               48m     10.244.1.2    node1   <none>           <none>
+kube-system                        coredns-559f6c778d-vn95v                     1/1     Running     0               48m     10.244.1.3    node1   <none>           <none>
+kube-system                        etcd-node0                                   1/1     Running     0               48m     10.10.1.1     node0   <none>           <none>
+kube-system                        kube-apiserver-node0                         1/1     Running     0               48m     10.10.1.1     node0   <none>           <none>
+kube-system                        kube-controller-manager-node0                1/1     Running     0               48m     10.10.1.1     node0   <none>           <none>
+kube-system                        kube-proxy-hlm89                             1/1     Running     0               48m     10.10.1.3     node2   <none>           <none>
+kube-system                        kube-proxy-kl9r4                             1/1     Running     0               48m     10.10.1.1     node0   <none>           <none>
+kube-system                        kube-proxy-nj5tx                             1/1     Running     0               48m     10.10.1.2     node1   <none>           <none>
+kube-system                        kube-scheduler-node0                         1/1     Running     0               48m     10.10.1.1     node0   <none>           <none>
+otel-system                        jaeger-fb9948ddf-q45tg                       1/1     Running     0               4m3s    10.244.2.30   node2   <none>           <none>
+otel-system                        opentelemetry-collector-6f5b87f5dd-btn85     1/1     Running     0               4m3s    10.244.2.33   node2   <none>           <none>
+otel-system                        prometheus-5b5fb67d57-b75jp                  1/1     Running     0               4m3s    10.244.2.34   node2   <none>           <none>
+podcertificate-controller-system   podcertificate-controller-79fbf9788c-nqclm   1/1     Running     0               4m40s   10.244.2.27   node2   <none>           <none>

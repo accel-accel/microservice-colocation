@@ -1,0 +1,1 @@
+Replot from committed validated summary: all four PNG SHA256 hashes and fitted values identical to original analysis.

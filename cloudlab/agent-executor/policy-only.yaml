@@ -1,0 +1,166 @@
+# kube-router v2.12.0, NetworkPolicy-only; no CNI installer/router/Service proxy.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  labels:
+    cloudlab-owner: colocation
+    k8s-app: kube-router
+    tier: node
+  name: cloudlab-policy
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      k8s-app: kube-router
+      tier: node
+  template:
+    metadata:
+      labels:
+        k8s-app: kube-router
+        tier: node
+    spec:
+      containers:
+      - args:
+        - --run-router=false
+        - --run-firewall=true
+        - --run-service-proxy=false
+        - --hostname-override=$(NODE_NAME)
+        - --enable-ipv6=false
+        - --enable-cni=false
+        - --enable-overlay=false
+        - --enable-pod-egress=false
+        - --run-loadbalancer=false
+        - --health-addr=127.0.0.1
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        image: docker.io/cloudnativelabs/kube-router:v2.12.0
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            host: 127.0.0.1
+            path: /healthz
+            port: 20244
+          periodSeconds: 3
+        name: kube-router
+        resources:
+          requests:
+            cpu: 250m
+            memory: 250Mi
+        securityContext:
+          privileged: true
+        startupProbe:
+          failureThreshold: 30
+          httpGet:
+            host: 127.0.0.1
+            path: /healthz
+            port: 20244
+          periodSeconds: 5
+        volumeMounts:
+        - mountPath: /lib/modules
+          name: lib-modules
+          readOnly: true
+        - mountPath: /run/xtables.lock
+          name: xtables-lock
+          readOnly: false
+      dnsPolicy: Default
+      hostNetwork: true
+      hostPID: true
+      nodeSelector:
+        kubernetes.io/os: linux
+      priorityClassName: system-node-critical
+      serviceAccountName: cloudlab-policy
+      tolerations:
+      - effect: NoSchedule
+        operator: Exists
+      - key: CriticalAddonsOnly
+        operator: Exists
+      - effect: NoExecute
+        operator: Exists
+      volumes:
+      - hostPath:
+          path: /lib/modules
+        name: lib-modules
+      - hostPath:
+          path: /run/xtables.lock
+          type: FileOrCreate
+        name: xtables-lock
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    cloudlab-owner: colocation
+  name: cloudlab-policy
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    cloudlab-owner: colocation
+  name: cloudlab-policy
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - namespaces
+  - pods
+  - services
+  - nodes
+  verbs:
+  - list
+  - get
+  - watch
+- apiGroups:
+  - networking.k8s.io
+  resources:
+  - networkpolicies
+  verbs:
+  - list
+  - get
+  - watch
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - get
+  - create
+  - update
+- apiGroups:
+  - ''
+  resources:
+  - services/status
+  verbs:
+  - update
+- apiGroups:
+  - discovery.k8s.io
+  resources:
+  - endpointslices
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    cloudlab-owner: colocation
+  name: cloudlab-policy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cloudlab-policy
+subjects:
+- kind: ServiceAccount
+  name: cloudlab-policy
+  namespace: kube-system

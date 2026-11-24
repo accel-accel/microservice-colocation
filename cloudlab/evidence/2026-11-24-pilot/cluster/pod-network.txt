@@ -1,0 +1,45 @@
+node1 -> node2: ['nslookup', 'kubernetes.default.svc.cluster.local']
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+Name:	kubernetes.default.svc.cluster.local
+Address: 10.96.0.1
+
+
+
+node1 -> node2: ['ping', '-c', '5', '10.244.2.6']
+PING 10.244.2.6 (10.244.2.6): 56 data bytes
+64 bytes from 10.244.2.6: seq=0 ttl=62 time=0.366 ms
+64 bytes from 10.244.2.6: seq=1 ttl=62 time=0.387 ms
+64 bytes from 10.244.2.6: seq=2 ttl=62 time=0.324 ms
+64 bytes from 10.244.2.6: seq=3 ttl=62 time=0.311 ms
+64 bytes from 10.244.2.6: seq=4 ttl=62 time=0.313 ms
+
+--- 10.244.2.6 ping statistics ---
+5 packets transmitted, 5 packets received, 0% packet loss
+round-trip min/avg/max = 0.311/0.340/0.387 ms
+
+node1 -> node2: ['wget', '-O', '/dev/null', 'http://10.244.2.6:8080']
+
+node2 -> node1: ['nslookup', 'kubernetes.default.svc.cluster.local']
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+Name:	kubernetes.default.svc.cluster.local
+Address: 10.96.0.1
+
+
+
+node2 -> node1: ['ping', '-c', '5', '10.244.1.14']
+PING 10.244.1.14 (10.244.1.14): 56 data bytes
+64 bytes from 10.244.1.14: seq=0 ttl=62 time=0.389 ms
+64 bytes from 10.244.1.14: seq=1 ttl=62 time=0.283 ms
+64 bytes from 10.244.1.14: seq=2 ttl=62 time=0.278 ms
+64 bytes from 10.244.1.14: seq=3 ttl=62 time=0.256 ms
+64 bytes from 10.244.1.14: seq=4 ttl=62 time=0.284 ms
+
+--- 10.244.1.14 ping statistics ---
+5 packets transmitted, 5 packets received, 0% packet loss
+round-trip min/avg/max = 0.256/0.298/0.389 ms
+
+node2 -> node1: ['wget', '-O', '/dev/null', 'http://10.244.1.14:8080']

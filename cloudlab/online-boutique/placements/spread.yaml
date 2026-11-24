@@ -1,0 +1,13 @@
+# Fixed CloudLab two-worker layout; not an observed scheduler result.
+adservice: node2
+cartservice: node2
+checkoutservice: node1
+currencyservice: node2
+emailservice: node2
+frontend: node1
+locust: node1
+paymentservice: node2
+productcatalogservice: node2
+recommendationservice: node1
+redis-cart: node1
+shippingservice: node2

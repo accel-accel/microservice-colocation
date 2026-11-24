@@ -1,0 +1,6 @@
+qdisc prio 7e10: root refcnt 65 bands 4 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ Sent 242586 bytes 1529 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 7e40: parent 7e10:4 limit 1000 delay 5ms
+ Sent 96902 bytes 884 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0

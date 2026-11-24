@@ -1,0 +1,28 @@
+{"time":"2026-11-24T08:05:47.584773325Z","level":"INFO","msg":"tracing initialized","export":false}
+{"time":"2026-11-24T08:05:47.585478841Z","level":"INFO","msg":"metrics initialized","export":false}
+{"time":"2026-11-24T08:05:47.585498684Z","level":"INFO","msg":"OTLP logs export disabled","exporter":"none"}
+{"time":"2026-11-24T08:05:47.585701476Z","level":"INFO","msg":"starting ax-server","listenAddr":":8080","metricsAddr":":9090","store":"ax@ax-postgres.ax-system.svc.cluster.local:5432/ax","substrateEndpoint":"api.ate-system.svc.cluster.local:443","template":"default-template","defaultTaskImage":"gcr.io/ax-substrate/ate-images/ax-task-runner","runnerVolumeImage":"ghcr.io/google/ax/ax-runner-volume@sha256:ac849f8357ac5b412d2d35d9076ef94b00557399d95c52c62353954e2101be07"}
+{"time":"2026-11-24T08:06:49.440112075Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-5047c6f9"}
+{"time":"2026-11-24T08:06:49.473776148Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-5047c6f9","actor":"cloudlab-smoke-5047c6f9"}
+{"time":"2026-11-24T08:06:49.563878772Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-89d77304"}
+{"time":"2026-11-24T08:06:49.599685801Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-89d77304","actor":"cloudlab-smoke-89d77304"}
+{"time":"2026-11-24T08:06:49.719959515Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"cloudlab-smoke-5047c6f9"}
+{"time":"2026-11-24T08:06:56.274394964Z","level":"INFO","msg":"task successfully resumed","name":"cloudlab-smoke-5047c6f9","actor":"cloudlab-smoke-5047c6f9","workerIP":"10.244.2.39","workspaceReady":true}
+{"time":"2026-11-24T08:06:56.378433499Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"cloudlab-smoke-89d77304"}
+{"time":"2026-11-24T08:07:02.720534292Z","level":"INFO","msg":"task successfully resumed","name":"cloudlab-smoke-89d77304","actor":"cloudlab-smoke-89d77304","workerIP":"10.244.1.38","workspaceReady":true}
+{"time":"2026-11-24T08:07:05.939488746Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-5047c6f9"}
+{"time":"2026-11-24T08:07:06.208335126Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-5047c6f9","actor":"cloudlab-smoke-5047c6f9"}
+{"time":"2026-11-24T08:07:07.056769824Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-89d77304"}
+{"time":"2026-11-24T08:07:07.298322596Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-89d77304","actor":"cloudlab-smoke-89d77304"}
+{"time":"2026-11-24T08:09:29.048363713Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-cdacb7ef"}
+{"time":"2026-11-24T08:09:29.070989406Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-cdacb7ef","actor":"cloudlab-smoke-cdacb7ef"}
+{"time":"2026-11-24T08:09:29.117596341Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-f3508ad1"}
+{"time":"2026-11-24T08:09:29.146339081Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-f3508ad1","actor":"cloudlab-smoke-f3508ad1"}
+{"time":"2026-11-24T08:09:29.238422514Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"cloudlab-smoke-cdacb7ef"}
+{"time":"2026-11-24T08:09:29.745433837Z","level":"INFO","msg":"task successfully resumed","name":"cloudlab-smoke-cdacb7ef","actor":"cloudlab-smoke-cdacb7ef","workerIP":"10.244.1.38","workspaceReady":true}
+{"time":"2026-11-24T08:09:29.841237623Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"cloudlab-smoke-f3508ad1"}
+{"time":"2026-11-24T08:09:30.315926598Z","level":"INFO","msg":"task successfully resumed","name":"cloudlab-smoke-f3508ad1","actor":"cloudlab-smoke-f3508ad1","workerIP":"10.244.2.39","workspaceReady":true}
+{"time":"2026-11-24T08:09:33.219828083Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-cdacb7ef"}
+{"time":"2026-11-24T08:09:33.500922436Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-cdacb7ef","actor":"cloudlab-smoke-cdacb7ef"}
+{"time":"2026-11-24T08:09:34.353653602Z","level":"INFO","msg":"suspending actor on Substrate","actor":"cloudlab-smoke-f3508ad1"}
+{"time":"2026-11-24T08:09:34.626234953Z","level":"INFO","msg":"task successfully suspended","name":"cloudlab-smoke-f3508ad1","actor":"cloudlab-smoke-f3508ad1"}

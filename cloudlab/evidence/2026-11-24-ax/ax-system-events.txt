@@ -1,0 +1,18 @@
+LAST SEEN   TYPE      REASON              OBJECT                            MESSAGE
+4m9s        Normal    SuccessfulCreate    statefulset/ax-postgres           Create Claim data-ax-postgres-0 Pod ax-postgres-0 in StatefulSet ax-postgres success
+4m9s        Normal    Scheduled           pod/ax-postgres-0                 Successfully assigned ax-system/ax-postgres-0 to node1
+4m9s        Normal    SuccessfulCreate    statefulset/ax-postgres           Create Pod ax-postgres-0 in StatefulSet ax-postgres successful
+4m9s        Warning   FailedScheduling    pod/ax-postgres-0                 0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found
+4m8s        Normal    Pulling             pod/ax-postgres-0                 Pulling image "postgres:17-alpine"
+3m59s       Normal    Created             pod/ax-postgres-0                 Container created
+3m59s       Normal    Started             pod/ax-postgres-0                 Container started
+3m59s       Normal    Pulled              pod/ax-postgres-0                 Successfully pulled image "postgres:17-alpine" in 9.272s (9.272s including waiting). Image size: 117384993 bytes.
+3m58s       Warning   Unhealthy           pod/ax-postgres-0                 Readiness probe failed: /run/postgresql:5432 - no response
+3m52s       Normal    Scheduled           pod/ax-server-5c7d6ddff5-8jgfb    Successfully assigned ax-system/ax-server-5c7d6ddff5-8jgfb to node1
+3m52s       Normal    SuccessfulCreate    replicaset/ax-server-5c7d6ddff5   Created pod: ax-server-5c7d6ddff5-8jgfb
+3m52s       Normal    ScalingReplicaSet   deployment/ax-server              Scaled up replica set ax-server-5c7d6ddff5 from 0 to 1
+3m49s       Normal    Pulled              pod/ax-server-5c7d6ddff5-8jgfb    Successfully pulled image "ghcr.io/google/ax/ax-server@sha256:95737151ccc54fdb8d99a8a8674f11777d7b08b7108a7b80820a1c502bb71223" in 1.795s (1.795s including waiting). Image size: 12316142 bytes.
+3m48s       Normal    Pulling             pod/ax-server-5c7d6ddff5-8jgfb    Pulling image "ghcr.io/google/ax/ax-server@sha256:95737151ccc54fdb8d99a8a8674f11777d7b08b7108a7b80820a1c502bb71223"
+3m48s       Normal    Created             pod/ax-server-5c7d6ddff5-8jgfb    Container created
+3m48s       Normal    Started             pod/ax-server-5c7d6ddff5-8jgfb    Container started
+3m48s       Normal    Pulled              pod/ax-server-5c7d6ddff5-8jgfb    Successfully pulled image "ghcr.io/google/ax/ax-server@sha256:95737151ccc54fdb8d99a8a8674f11777d7b08b7108a7b80820a1c502bb71223" in 178ms (178ms including waiting). Image size: 12316142 bytes.

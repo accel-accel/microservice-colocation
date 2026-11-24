@@ -1,0 +1,1 @@
+Original interface addresses and default routes exactly match initial snapshot. No public-IP/network configuration writes performed.

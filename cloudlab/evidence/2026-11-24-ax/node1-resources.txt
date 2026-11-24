@@ -1,0 +1,8 @@
+               total        used        free      shared  buff/cache   available
+Mem:           187Gi       3.5Gi       179Gi        70Mi       5.9Gi       184Gi
+Swap:             0B          0B          0B
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 1  0      0 188318648 144436 6009212    0    0    55   928 1558    0  0  0 100  0  0  0
+ 0  0      0 188316304 144444 6009208    0    0     0    84 5479 8444  1  0 99  0  0  0
+ 0  0      0 188318224 144444 6009212    0    0     0     0 3876 4937  0  0 99  0  0  0

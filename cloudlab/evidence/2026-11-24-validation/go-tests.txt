@@ -1,0 +1,11 @@
+/home/qiankong/Projects/colocation/cloudlab/results/ax-tools-20261124T081311Z-std9bqfw
+go version go1.27.4 linux/amd64
+ax version v0.4.0-rc.1 (API v1alpha1)
+=== RUN   TestCredentialsAndRegistry
+--- PASS: TestCredentialsAndRegistry (0.00s)
+=== RUN   TestWorkerNodeAndResources
+--- PASS: TestWorkerNodeAndResources (0.00s)
+=== RUN   TestSkipEmptyApplyDocuments
+--- PASS: TestSkipEmptyApplyDocuments (0.00s)
+PASS
+ok  	github.com/google/ax/cloudlabbootstrap	0.020s

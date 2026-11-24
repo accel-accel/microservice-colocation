@@ -1,0 +1,44 @@
+{
+  "ax_version": "v0.4.0-rc.1",
+  "ax_source_commit": "2701b10b459e6fe69ae3e4e0a1422641f349e229",
+  "ax_assets": {
+    "ax-server.yaml": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/ax-server.yaml",
+      "sha256": "6cce43ce17eda66b8dd2b56630e80ff7b5106a2cc2a62d9b3c7af6d8c47447ec"
+    },
+    "ax_darwin_amd64.tar.gz": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/ax_darwin_amd64.tar.gz",
+      "sha256": "b09c81ecb6afe230235518d4617f6dfd006f9c3eedfab053a38c3640dd94dc30"
+    },
+    "ax_darwin_arm64.tar.gz": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/ax_darwin_arm64.tar.gz",
+      "sha256": "497b0bb228fbe3d9b9fa9a10fa9174e2fcbc5462c1869402e19ce7265ed78310"
+    },
+    "ax_linux_amd64.tar.gz": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/ax_linux_amd64.tar.gz",
+      "sha256": "ece60886491e35ffd119f5c827a21562638d2a5a270ad1da6fb11f0fa4abeedf"
+    },
+    "ax_linux_arm64.tar.gz": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/ax_linux_arm64.tar.gz",
+      "sha256": "724837e43f7b4e6f1623d43287a12390dfd2ca7fbd06088eb3a25397d8f24f3d"
+    },
+    "checksums.txt": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/checksums.txt",
+      "sha256": "87d504036ccb9bbe8533066d24702a3487bdb4d7afb1d73947826c3cd3515e79"
+    },
+    "install.sh": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/install.sh",
+      "sha256": "111c7c613f8283a4a6dfc9be6f4ec97a51fceb0c8abfdff63a8c00d3f390952a"
+    },
+    "postgres.yaml": {
+      "url": "https://github.com/google/ax/releases/download/v0.4.0-rc.1/postgres.yaml",
+      "sha256": "62d97a1ce6451677db1d4b95e60e8cec1ce5b825b9a72a247ad5e8e0544b6a7e"
+    }
+  },
+  "go": {
+    "version": "go1.27.4",
+    "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+    "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
+  },
+  "policy_version": "v2.12.0"
+}

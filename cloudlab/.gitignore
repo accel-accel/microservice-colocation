@@ -1,0 +1,10 @@
+config/nodes.env
+config/*.local.env
+.state/
+results/*
+!results/.gitkeep
+!results/local-validation.txt
+agent-executor/vendor/
+*.kubeconfig
+*.key
+*.token

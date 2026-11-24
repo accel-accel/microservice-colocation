@@ -1,0 +1,18 @@
+test_netem_restore_only_owned_handle (test_cloudlab.CloudLabTests.test_netem_restore_only_owned_handle) ... ok
+test_policy_has_no_cni_installer_or_router (test_cloudlab.CloudLabTests.test_policy_has_no_cni_installer_or_router) ... ok
+test_public_ip_rejected (test_cloudlab.CloudLabTests.test_public_ip_rejected) ... ok
+test_remote_scripts_parse (test_cloudlab.CloudLabTests.test_remote_scripts_parse) ... ok
+test_resource_units (test_cloudlab.CloudLabTests.test_resource_units) ... ok
+test_two_worker_layouts (test_cloudlab.CloudLabTests.test_two_worker_layouts) ... ok
+test_verify_duplicate_fails (test_cloudlab.CloudLabTests.test_verify_duplicate_fails) ... ok
+test_verify_missing_fails (test_cloudlab.CloudLabTests.test_verify_missing_fails) ... ok
+test_verify_ready (test_cloudlab.CloudLabTests.test_verify_ready) ... ok
+test_verify_terminating_fails (test_cloudlab.CloudLabTests.test_verify_terminating_fails) ... ok
+test_verify_unready_fails (test_cloudlab.CloudLabTests.test_verify_unready_fails) ... ok
+test_verify_wrong_node_fails (test_cloudlab.CloudLabTests.test_verify_wrong_node_fails) ... ok
+test_workloads_preserved (test_cloudlab.CloudLabTests.test_workloads_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.213s
+
+OK

@@ -1,0 +1,110 @@
+LAST SEEN   TYPE      REASON              OBJECT                                          MESSAGE
+5m51s       Warning   FailedScheduling    pod/postgres-0                                  0/3 nodes are available: pod has unbound immediate PersistentVolumeClaims. not found
+5m51s       Normal    SuccessfulCreate    statefulset/postgres                            Create Pod postgres-0 in StatefulSet postgres successful
+5m51s       Normal    SuccessfulCreate    statefulset/postgres                            Create Claim data-postgres-0 Pod postgres-0 in StatefulSet postgres success
+5m51s       Normal    Pulling             pod/postgres-0                                  Pulling image "postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15"
+5m51s       Normal    Scheduled           pod/postgres-0                                  Successfully assigned ate-system/postgres-0 to node1
+5m41s       Normal    Started             pod/postgres-0                                  Container started
+5m41s       Normal    Pulled              pod/postgres-0                                  Container image "postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15" already present on machine and can be accessed by the pod
+5m41s       Normal    Created             pod/postgres-0                                  Container created
+5m41s       Normal    Pulled              pod/postgres-0                                  Successfully pulled image "postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15" in 9.834s (9.834s including waiting). Image size: 119995681 bytes.
+5m41s       Normal    Created             pod/postgres-0                                  Container created
+5m40s       Normal    Started             pod/postgres-0                                  Container started
+5m29s       Normal    Scheduled           pod/ate-api-server-57b5b74fdd-kz56d             Successfully assigned ate-system/ate-api-server-57b5b74fdd-kz56d to node2
+5m29s       Normal    SuccessfulCreate    daemonset/atelet                                Created pod: atelet-zc2xw
+5m29s       Normal    SuccessfulCreate    replicaset/rustfs-56fcb6f968                    Created pod: rustfs-56fcb6f968-4q8gz
+5m29s       Normal    Scheduled           pod/rustfs-bucket-init-qxvpn                    Successfully assigned ate-system/rustfs-bucket-init-qxvpn to node2
+5m29s       Normal    Pulling             pod/rustfs-bucket-init-qxvpn                    Pulling image "amazon/aws-cli:2.38.5@sha256:c8156a0e74e13929a42d7e60f0d4e14e7d28d980cd21822505d4bff80e5460c1"
+5m29s       Normal    SuccessfulCreate    replicaset/ate-controller-5ff7d7c685            Created pod: ate-controller-5ff7d7c685-bqcmd
+5m29s       Normal    ScalingReplicaSet   deployment/ate-controller                       Scaled up replica set ate-controller-5ff7d7c685 from 0 to 1
+5m29s       Normal    Scheduled           pod/ate-idp-server-5dc6b9d7c4-j64gp             Successfully assigned ate-system/ate-idp-server-5dc6b9d7c4-j64gp to node2
+5m29s       Warning   FailedMount         pod/ate-idp-server-5dc6b9d7c4-j64gp             MountVolume.SetUp failed for volume "servicedns" : credential bundle is not issued yet
+5m29s       Normal    Scheduled           pod/atenet-router-5f7b55786c-lh52f              Successfully assigned ate-system/atenet-router-5f7b55786c-lh52f to node2
+5m29s       Normal    Scheduled           pod/ate-controller-5ff7d7c685-bqcmd             Successfully assigned ate-system/ate-controller-5ff7d7c685-bqcmd to node2
+5m29s       Normal    ScalingReplicaSet   deployment/ate-api-server                       Scaled up replica set ate-api-server-57b5b74fdd from 0 to 1
+5m29s       Normal    Pulling             pod/ate-controller-5ff7d7c685-bqcmd             Pulling image "ghcr.io/agent-substrate/substrate/atecontroller:v1.0.0@sha256:44b3a127048e1da8c15dff35f65defe73f4e54ebb985bc020aa9bb0e6eb029b2"
+5m29s       Normal    Pulling             pod/rustfs-56fcb6f968-4q8gz                     Pulling image "rustfs/rustfs:1.0.3@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b"
+5m29s       Normal    SuccessfulCreate    replicaset/ate-idp-server-5dc6b9d7c4            Created pod: ate-idp-server-5dc6b9d7c4-j64gp
+5m29s       Normal    ScalingReplicaSet   deployment/ate-idp-server                       Scaled up replica set ate-idp-server-5dc6b9d7c4 from 0 to 1
+5m29s       Normal    Scheduled           pod/atelet-nqhpk                                Successfully assigned ate-system/atelet-nqhpk to node1
+5m29s       Normal    Pulling             pod/atelet-nqhpk                                Pulling image "ghcr.io/agent-substrate/substrate/objectstore-plugin:v1.0.0@sha256:485cf92b31fed761c53f478d17ed69bf552a2cd8e8cf3b24b98a3e06789ee274"
+5m29s       Normal    SuccessfulCreate    daemonset/atelet                                Created pod: atelet-nqhpk
+5m29s       Normal    SuccessfulCreate    job/rustfs-bucket-init                          Created pod: rustfs-bucket-init-qxvpn
+5m29s       Normal    ScalingReplicaSet   deployment/atenet-router                        Scaled up replica set atenet-router-5f7b55786c from 0 to 1
+5m29s       Normal    SuccessfulCreate    replicaset/atenet-router-5f7b55786c             Created pod: atenet-router-5f7b55786c-lh52f
+5m29s       Normal    SuccessfulCreate    replicaset/ate-api-server-57b5b74fdd            Created pod: ate-api-server-57b5b74fdd-kz56d
+5m29s       Normal    Pulling             pod/ate-api-server-57b5b74fdd-kz56d             Pulling image "ghcr.io/agent-substrate/substrate/objectstore-plugin:v1.0.0@sha256:485cf92b31fed761c53f478d17ed69bf552a2cd8e8cf3b24b98a3e06789ee274"
+5m29s       Normal    ScalingReplicaSet   deployment/rustfs                               Scaled up replica set rustfs-56fcb6f968 from 0 to 1
+5m29s       Normal    Scheduled           pod/atelet-zc2xw                                Successfully assigned ate-system/atelet-zc2xw to node2
+5m29s       Normal    Pulling             pod/atelet-zc2xw                                Pulling image "ghcr.io/agent-substrate/substrate/objectstore-plugin:v1.0.0@sha256:485cf92b31fed761c53f478d17ed69bf552a2cd8e8cf3b24b98a3e06789ee274"
+5m29s       Normal    Scheduled           pod/rustfs-56fcb6f968-4q8gz                     Successfully assigned ate-system/rustfs-56fcb6f968-4q8gz to node1
+5m28s       Normal    ScalingReplicaSet   deployment/k8s-credential-provider              Scaled up replica set k8s-credential-provider-76967f66b6 from 0 to 1
+5m28s       Normal    Scheduled           pod/k8s-credential-provider-76967f66b6-jkxnc    Successfully assigned ate-system/k8s-credential-provider-76967f66b6-jkxnc to node2
+5m28s       Normal    SuccessfulCreate    replicaset/k8s-credential-provider-76967f66b6   Created pod: k8s-credential-provider-76967f66b6-jkxnc
+5m27s       Normal    ScalingReplicaSet   deployment/atenet-egress                        Scaled up replica set atenet-egress-747cdd5b49 from 0 to 1
+5m27s       Warning   FailedMount         pod/atenet-router-5f7b55786c-lh52f              MountVolume.SetUp failed for volume "servicedns" : credential bundle is not issued yet
+5m27s       Normal    SuccessfulCreate    replicaset/atenet-egress-747cdd5b49             Created pod: atenet-egress-747cdd5b49-p92pl
+5m27s       Warning   FailedMount         pod/k8s-credential-provider-76967f66b6-jkxnc    MountVolume.SetUp failed for volume "servicedns" : credential bundle is not issued yet
+5m27s       Normal    Pulling             pod/ate-idp-server-5dc6b9d7c4-j64gp             Pulling image "ghcr.io/agent-substrate/substrate/ate-idp-server:v1.0.0@sha256:9553c0e60a8ad8bbb1c54c59e59cf0d33a338bf4f883b6f806610dc407f49f7c"
+5m27s       Normal    Scheduled           pod/atenet-egress-747cdd5b49-p92pl              Successfully assigned ate-system/atenet-egress-747cdd5b49-p92pl to node2
+5m26s       Normal    Pulled              pod/ate-api-server-57b5b74fdd-kz56d             Successfully pulled image "ghcr.io/agent-substrate/substrate/objectstore-plugin:v1.0.0@sha256:485cf92b31fed761c53f478d17ed69bf552a2cd8e8cf3b24b98a3e06789ee274" in 2.444s (2.444s including waiting). Image size: 30919581 bytes.
+5m26s       Normal    Created             pod/ate-api-server-57b5b74fdd-kz56d             Container created
+5m26s       Normal    Started             pod/ate-api-server-57b5b74fdd-kz56d             Container started
+5m25s       Normal    Pulling             pod/atenet-router-5f7b55786c-lh52f              Pulling image "ghcr.io/agent-substrate/substrate/atenet:v1.0.0@sha256:04f7d93dc3fb3deda688137077226c12ce2da41cd4753adff708e3737dc59e20"
+5m25s       Normal    Pulling             pod/ate-api-server-57b5b74fdd-kz56d             Pulling image "ghcr.io/agent-substrate/substrate/ateapi:v1.0.0@sha256:2f1ee444b126b6e3620045b61d2a87507fb0f889da0249656c474ab59dc2beaf"
+5m24s       Warning   FailedMount         pod/atenet-egress-747cdd5b49-p92pl              MountVolume.SetUp failed for volume "servicedns" : credential bundle is not issued yet
+5m24s       Normal    Pulling             pod/k8s-credential-provider-76967f66b6-jkxnc    Pulling image "ghcr.io/agent-substrate/substrate/kubernetes-secrets:v1.0.0@sha256:21d494e2461d920bb03a66a0cdf574835c7d2e019b7941acef675ecff5702344"
+5m23s       Normal    Started             pod/ate-controller-5ff7d7c685-bqcmd             Container started
+5m23s       Normal    Created             pod/ate-controller-5ff7d7c685-bqcmd             Container created
+5m23s       Normal    Pulled              pod/ate-controller-5ff7d7c685-bqcmd             Successfully pulled image "ghcr.io/agent-substrate/substrate/atecontroller:v1.0.0@sha256:44b3a127048e1da8c15dff35f65defe73f4e54ebb985bc020aa9bb0e6eb029b2" in 2.941s (5.357s including waiting). Image size: 42647754 bytes.
+5m20s       Normal    Created             pod/rustfs-56fcb6f968-4q8gz                     Container created
+5m20s       Normal    Started             pod/rustfs-56fcb6f968-4q8gz                     Container started
+5m20s       Normal    Pulled              pod/rustfs-56fcb6f968-4q8gz                     Successfully pulled image "rustfs/rustfs:1.0.3@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b" in 8.507s (8.507s including waiting). Image size: 114595246 bytes.
+5m19s       Normal    Pulling             pod/atenet-egress-747cdd5b49-p92pl              Pulling image "ghcr.io/agent-substrate/substrate/atenet:v1.0.0@sha256:04f7d93dc3fb3deda688137077226c12ce2da41cd4753adff708e3737dc59e20"
+5m17s       Normal    Pulled              pod/atelet-nqhpk                                Successfully pulled image "ghcr.io/agent-substrate/substrate/objectstore-plugin:v1.0.0@sha256:485cf92b31fed761c53f478d17ed69bf552a2cd8e8cf3b24b98a3e06789ee274" in 2.726s (11.114s including waiting). Image size: 30919581 bytes.
+5m17s       Normal    Created             pod/atelet-nqhpk                                Container created
+5m17s       Normal    Started             pod/atelet-nqhpk                                Container started
+5m16s       Normal    Pulling             pod/atelet-nqhpk                                Pulling image "ghcr.io/agent-substrate/substrate/atelet:v1.0.0@sha256:79abc69f982392adbcbc3332cd8191cf74ac3cd1f4a43c44e9c8a3ce16488b6e"
+5m12s       Normal    Started             pod/atelet-nqhpk                                Container started
+5m12s       Normal    Pulled              pod/atelet-nqhpk                                Successfully pulled image "ghcr.io/agent-substrate/substrate/atelet:v1.0.0@sha256:79abc69f982392adbcbc3332cd8191cf74ac3cd1f4a43c44e9c8a3ce16488b6e" in 4.124s (4.124s including waiting). Image size: 61614714 bytes.
+5m12s       Normal    Created             pod/atelet-nqhpk                                Container created
+5m6s        Normal    Started             pod/rustfs-bucket-init-qxvpn                    Container started
+5m6s        Normal    Created             pod/rustfs-bucket-init-qxvpn                    Container created
+5m6s        Normal    Pulled              pod/rustfs-bucket-init-qxvpn                    Successfully pulled image "amazon/aws-cli:2.38.5@sha256:c8156a0e74e13929a42d7e60f0d4e14e7d28d980cd21822505d4bff80e5460c1" in 13.517s (22.708s including waiting). Image size: 141150807 bytes.
+4m58s       Normal    Completed           job/rustfs-bucket-init                          Job completed
+4m55s       Normal    Pulled              pod/atelet-zc2xw                                Successfully pulled image "ghcr.io/agent-substrate/substrate/objectstore-plugin:v1.0.0@sha256:485cf92b31fed761c53f478d17ed69bf552a2cd8e8cf3b24b98a3e06789ee274" in 223ms (33.145s including waiting). Image size: 30919581 bytes.
+4m55s       Normal    Created             pod/atelet-zc2xw                                Container created
+4m55s       Normal    Started             pod/atelet-zc2xw                                Container started
+4m54s       Normal    Pulling             pod/atelet-zc2xw                                Pulling image "ghcr.io/agent-substrate/substrate/atelet:v1.0.0@sha256:79abc69f982392adbcbc3332cd8191cf74ac3cd1f4a43c44e9c8a3ce16488b6e"
+4m46s       Normal    Created             pod/ate-idp-server-5dc6b9d7c4-j64gp             Container created
+4m46s       Warning   Unhealthy           pod/ate-idp-server-5dc6b9d7c4-j64gp             Readiness probe failed: Get "https://10.244.2.35:8443/healthz": dial tcp 10.244.2.35:8443: connect: connection refused
+4m46s       Normal    Started             pod/ate-idp-server-5dc6b9d7c4-j64gp             Container started
+4m46s       Normal    Pulled              pod/ate-idp-server-5dc6b9d7c4-j64gp             Successfully pulled image "ghcr.io/agent-substrate/substrate/ate-idp-server:v1.0.0@sha256:9553c0e60a8ad8bbb1c54c59e59cf0d33a338bf4f883b6f806610dc407f49f7c" in 1.461s (41.004s including waiting). Image size: 13801329 bytes.
+4m43s       Normal    Created             pod/atenet-router-5f7b55786c-lh52f              Container created
+4m43s       Normal    Pulled              pod/atenet-router-5f7b55786c-lh52f              Successfully pulled image "ghcr.io/agent-substrate/substrate/atenet:v1.0.0@sha256:04f7d93dc3fb3deda688137077226c12ce2da41cd4753adff708e3737dc59e20" in 3.477s (42.269s including waiting). Image size: 46182621 bytes.
+4m42s       Normal    Pulling             pod/atenet-router-5f7b55786c-lh52f              Pulling image "ghcr.io/agent-substrate/substrate/envoy-dataplane:v1.0.0@sha256:fc8e4c3ee9060a01153e4d4af571f3db294e60d536422e8a8c2996fa4a72bf8b"
+4m42s       Normal    Started             pod/atenet-router-5f7b55786c-lh52f              Container started
+4m39s       Normal    Started             pod/ate-api-server-57b5b74fdd-kz56d             Container started
+4m39s       Normal    Created             pod/ate-api-server-57b5b74fdd-kz56d             Container created
+4m39s       Normal    Pulled              pod/ate-api-server-57b5b74fdd-kz56d             Successfully pulled image "ghcr.io/agent-substrate/substrate/ateapi:v1.0.0@sha256:2f1ee444b126b6e3620045b61d2a87507fb0f889da0249656c474ab59dc2beaf" in 3.828s (45.697s including waiting). Image size: 54906152 bytes.
+4m36s       Normal    Started             pod/k8s-credential-provider-76967f66b6-jkxnc    Container started
+4m36s       Normal    Pulling             pod/atenet-egress-747cdd5b49-p92pl              Pulling image "ghcr.io/agent-substrate/substrate/envoy-dataplane:v1.0.0@sha256:fc8e4c3ee9060a01153e4d4af571f3db294e60d536422e8a8c2996fa4a72bf8b"
+4m36s       Normal    Created             pod/k8s-credential-provider-76967f66b6-jkxnc    Container created
+4m36s       Normal    Pulled              pod/k8s-credential-provider-76967f66b6-jkxnc    Successfully pulled image "ghcr.io/agent-substrate/substrate/kubernetes-secrets:v1.0.0@sha256:21d494e2461d920bb03a66a0cdf574835c7d2e019b7941acef675ecff5702344" in 2.731s (47.823s including waiting). Image size: 35171429 bytes.
+4m36s       Warning   Unhealthy           pod/k8s-credential-provider-76967f66b6-jkxnc    Readiness probe failed: Get "http://10.244.2.37:9091/readyz": dial tcp 10.244.2.37:9091: connect: connection refused
+4m36s       Normal    Pulled              pod/atenet-egress-747cdd5b49-p92pl              Successfully pulled image "ghcr.io/agent-substrate/substrate/atenet:v1.0.0@sha256:04f7d93dc3fb3deda688137077226c12ce2da41cd4753adff708e3737dc59e20" in 214ms (43.225s including waiting). Image size: 46182621 bytes.
+4m36s       Normal    Created             pod/atenet-egress-747cdd5b49-p92pl              Container created
+4m36s       Normal    Started             pod/atenet-egress-747cdd5b49-p92pl              Container started
+4m32s       Normal    Pulled              pod/atelet-zc2xw                                Successfully pulled image "ghcr.io/agent-substrate/substrate/atelet:v1.0.0@sha256:79abc69f982392adbcbc3332cd8191cf74ac3cd1f4a43c44e9c8a3ce16488b6e" in 4.078s (22.537s including waiting). Image size: 61614714 bytes.
+4m32s       Normal    Created             pod/atelet-zc2xw                                Container created
+4m32s       Normal    Started             pod/atelet-zc2xw                                Container started
+4m25s       Normal    Created             pod/atenet-router-5f7b55786c-lh52f              Container created
+4m25s       Normal    Created             pod/atenet-egress-747cdd5b49-p92pl              Container created
+4m25s       Normal    Pulled              pod/atenet-egress-747cdd5b49-p92pl              Successfully pulled image "ghcr.io/agent-substrate/substrate/envoy-dataplane:v1.0.0@sha256:fc8e4c3ee9060a01153e4d4af571f3db294e60d536422e8a8c2996fa4a72bf8b" in 237ms (10.95s including waiting). Image size: 72352048 bytes.
+4m25s       Normal    Started             pod/atenet-egress-747cdd5b49-p92pl              Container started
+4m25s       Normal    Pulled              pod/atenet-egress-747cdd5b49-p92pl              Container image "ghcr.io/agent-substrate/substrate/atenet:v1.0.0@sha256:04f7d93dc3fb3deda688137077226c12ce2da41cd4753adff708e3737dc59e20" already present on machine and can be accessed by the pod
+4m25s       Normal    Created             pod/atenet-egress-747cdd5b49-p92pl              Container created
+4m25s       Normal    Pulled              pod/atenet-router-5f7b55786c-lh52f              Successfully pulled image "ghcr.io/agent-substrate/substrate/envoy-dataplane:v1.0.0@sha256:fc8e4c3ee9060a01153e4d4af571f3db294e60d536422e8a8c2996fa4a72bf8b" in 6.794s (17.449s including waiting). Image size: 72352048 bytes.
+4m25s       Normal    Started             pod/atenet-router-5f7b55786c-lh52f              Container started
+4m25s       Warning   Unhealthy           pod/atenet-router-5f7b55786c-lh52f              Readiness probe failed: Get "http://10.244.2.36:9902/ready": dial tcp 10.244.2.36:9902: connect: connection refused
+4m24s       Normal    Started             pod/atenet-egress-747cdd5b49-p92pl              Container started
