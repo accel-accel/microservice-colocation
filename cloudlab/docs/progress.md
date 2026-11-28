@@ -1,4 +1,23 @@
-# 进度（2026-11-24，持续更新）
+# 进度（2026-11-28，持续更新）
+
+本次是新实验 `qiankong-328471`，三台物理节点均为全新 Ubuntu 环境，并非旧集群磁盘上的普通重启。旧配置、网络基线和策略验证记录已归档，新节点重新预检与部署；所有实验通信使用 `10.10.1.1/2/3`。
+
+| 范围 | 当前状态 | 本次验证 |
+|---|---|---|
+| Kubernetes | 已恢复 | 三节点 Ready；1.37.1/containerd 2.2.6/Flannel v0.28.10 host-gw；跨 worker DNS、ping、HTTP 双向通过 |
+| Online Boutique | 已恢复 | colocate 布局的12个Pod Ready，原loadgenerator为0；三种行为各1用户/5秒预热/20秒采样，共50个主请求/流程样本，0失败 |
+| AX/Substrate | 服务与两节点运行时验证通过 | AX v0.4.0-rc.1/Substrate v1.0.0；任务 cloudlab-smoke-cc896053→node2，cloudlab-smoke-ecc932b3→node1，均执行runtime-ok并挂起 |
+| 私网与空闲状态 | 已复核 | 原有网卡地址和默认路由与新实验部署前基线一致；私网网卡mq、无netem；Locust为0用户；4条任务记录均Suspended（2条首次镜像失败、2条成功执行） |
+
+本次恢复证据：[`evidence/2026-11-28-restore/summary.json`](../evidence/2026-11-28-restore/summary.json)，附节点/Pod/PVC、双向网络、业务健康样本数、任务与物理节点关联、registry响应、源码哈希和20项Python测试记录；Go适配器3项测试通过。完整原始记录仍在独立 `results/` 目录，不覆盖旧结果。
+
+限制：官方发布的默认 `ax-task-runner` 在三台上匿名拉取均返回403。本次明确使用已验证 BusyBox 1.37.0 digest作为验证容器，挂载同版本官方runner volume；没有修改AX服务的默认任务镜像或版本。BusyBox只证明运行时可用，实际Agent需选择包含Python/git等依赖的镜像；默认镜像访问问题仍未解决。未接入LLM、未验证同一任务迁移，未运行Task7/8。
+
+业务三轮仅用于恢复健康检查，AX安装与其采样重叠，不作为性能基线或放置对照。三轮新元数据标记为 `purpose=health-check`，分析器自动排除；requests/raw/summary CSV未改动。自动性能采集仍仅包含11月24日的15轮历史pilot，未混入本次数据或kind数据。恢复阶段无netem、无长测。组员交接与发布入口见 [HANDOFF.md](HANDOFF.md)，远端版本以开发分支实际HEAD为准。
+
+恢复时发现并修复：Flannel下载的同官方地址备用路径、随机后缀下划线导致无效探针namespace、健康检查自动混入性能分析的风险。首次失败记录保留，不当作成功验证。
+
+## 2026-11-24 归档（旧实验 qiankong-327603）
 
 | 任务 | 状态 | 已完成内容 | 验证证据 | 待解决问题 |
 |---|---|---|---|---|

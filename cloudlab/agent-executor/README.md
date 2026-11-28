@@ -24,6 +24,10 @@ cloudlab/agent-executor/deploy-agent.sh
 
 可调配置：SSH/节点 IP、AX_WORKER_NODES（默认node1 node2）、AX_WORKERS_PER_NODE（默认1，可设1–4）来自统一 nodes.env；版本和 digest 固定在 versions.json。增加节点或副本前先审查实际资源并修改这些清单，不依赖隐式默认调度。所有日志输出在唯一 `cloudlab/results/ax-*` 目录；失败不标 SUCCESS。
 
+2026-11-28 恢复时，三台对发布页所列 `ax-task-runner` 的匿名 token 请求均返回403，但 `ax-server` 可正常获取。运行时验证可显式配置 `AX_VERIFY_TASK_IMAGE` 为带 SHA256 digest 的基础镜像；脚本必须先确认实际 ax-server 的 `AX_RUNNER_VOLUME_IMAGE` 与本版本固定值一致，才允许覆盖验证任务的镜像。本次使用集群已经拉取并验证的 BusyBox 1.37.0 digest，仍执行官方 v0.4.0-rc.1 的原版静态 runner，两个物理 worker 的执行与挂起均已通过。该配置仅作用于 `verify`，不改变 AX 服务的默认任务镜像，也不修复原镜像的403；BusyBox 不包含 Python/git 等实际 Agent 依赖，后续任务应显式选择包含所需依赖的镜像。所选镜像与默认镜像分别记录在验证目录的 `task-image.json`。
+
+官方机制见固定版本的 [MountRunnerVolume](https://github.com/google/ax/blob/v0.4.0-rc.1/internal/substrate/client.go)：将同版本 runner 以只读 image volume 挂到任务容器，因此基础镜像本身无需 AX 二进制。没有修改 vendor 或服务端版本，也没有使用私有 registry 凭据。
+
 官方依据（检索日期2026-11-24）：
 
 - [AX 固定发布与镜像](https://github.com/google/ax/releases/tag/v0.4.0-rc.1)

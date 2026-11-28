@@ -1,6 +1,6 @@
 # CloudLab 架构
 
-2026-11-24，`qiankong-327603` / UKY-CloudNetSys / small-lan。
+下文记录2026-11-24实验 `qiankong-327603` 的架构。2026-11-28新实验为 `qiankong-328471`，沿用1控制面+2 worker及同一私网布局；当前交接以 [HANDOFF.md](HANDOFF.md) 和 [11月28日组件快照](../evidence/2026-11-28-restore/pods.txt) 为准，不将历史物理主机或状态视为实时状态。
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ AX 使用官方 v0.4.0-rc.1 CLI/server/runner digest 和其对应 Substrate v1.0
 
 Flannel 本身不执行 NetworkPolicy。AX 前置步骤额外安装 kube-router v2.12.0 的 policy-only 控制器，关闭其 router 和 Service proxy，移除 CNI 安装器与 CNI 文件挂载。必须实测跨节点流量在加策略前可达、加策略后不可达，才能部署 AX。
 
-AX 依赖 PostgreSQL，Substrate 自己也使用 PostgreSQL；不是“一个 Deployment 多开副本”即可得到执行集群。两个独立 WorkerPool 各固定一个物理 worker，gVisor 提供沙箱。PostgreSQL 和 S3 兼容 RustFS 快照存储使用 node1 上的专用 local PV（Retain），按精确 PVC 名预绑定，无需外部云账号。它们是实验级单节点持久化，实验到期仍会丢失，不提供 HA。新任务采用官方 digest 固定的 task-runner，最小验证不调用收费 LLM API。
+AX 依赖 PostgreSQL，Substrate 自己也使用 PostgreSQL；不是“一个 Deployment 多开副本”即可得到执行集群。两个独立 WorkerPool 各固定一个物理 worker，gVisor 提供沙箱。PostgreSQL 和 S3 兼容 RustFS 快照存储使用 node1 上的专用 local PV（Retain），按精确 PVC 名预绑定，无需外部云账号。它们是实验级单节点持久化，实验到期仍会丢失，不提供 HA。11月24日验证采用官方 digest 固定的 task-runner；11月28日其匿名拉取403，显式以BusyBox配合同版本runner volume完成运行时验证，未更改服务默认镜像。两次最小验证均未调用LLM，实际Agent依赖仍需单独验证。
 
 单任务成功、worker 跨物理节点、任务跨物理节点迁移是三种不同证据。报告只承认日志实际证明的范围。
 

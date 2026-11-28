@@ -7,6 +7,10 @@
 | 本机 ssh 系统配置权限错误 | `/etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf` 被 SSH 拒绝；通过配置 `SSH_CONFIG=/dev/null` 绕开，不改系统文件。需要 ProxyJump 时使用自己的合法 SSH 配置文件。 |
 | DNS 在沙箱中不可用 | 只对用户截图中的确切地址申请联网工具权限；没有猜测 IP。普通本机终端不受此工具沙箱限制。 |
 | agent refused operation / Permission denied | 私钥有口令；用户在本机 `ssh-add ~/.ssh/id_ed25519_cloudlab` 解锁后恢复。口令与私钥未进入仓库。 |
+| 重启后 agent 可列出密钥但签名失败 | `ssh-add -l` 不等于可签名；本次三台均报 communication with agent failed。用户在本机重新 `ssh-add` 后，三台认证通过；不收集口令或复制私钥。 |
+| CloudLab 重新分配了物理节点 | 先从新截图确认 SSH 目标，登录后发现真实私网 IP。旧 nodes.env、network-before.json 和 policy-enforced 证据先归档，再为新实验建立基线、重新验证策略；不能把旧成功标记当作新集群的证据。 |
+| Flannel 官方清单下载超时 | 仅重试同一个固定版本 HTTPS URL；控制端下载失败时，可通过 node0 获取，保留 TLS 校验。结果目录的 flannel-source.json 记录 URL、下载路径与原始清单 SHA256。2026-11-28 首次超时，恢复步骤中控制端重试成功；node0 备用路径通过回归测试。 |
+| 验证 namespace 名含下划线被拒绝 | tempfile 随机后缀允许 `_`，Kubernetes namespace 不允许。探针名称改用结果路径的 SHA256 前12位，保留独立结果目录，并覆盖含下划线、末尾下划线的回归用例。修复后重跑验证，不重置集群。 |
 | SSH 复用 socket 路径过长 | 使用短路径连接复用与独立 -E SSH 日志，避免长度限制与频繁认证；仅建连阶段重试，不盲目重试远端修改。 |
 | apt-cache + pipefail 返回 141 | awk 提前 exit 导致上游 SIGPIPE；改为消费完整输入，只输出首次匹配。 |
 | apt 询问覆盖 kubelet 配置 | 使用 DEBIAN_FRONTEND=noninteractive、--force-confold、安装 stdin=/dev/null；安装后明确写入 kubelet 内网参数。 |
@@ -15,6 +19,7 @@
 | AX清单报apiVersion/kind未设置 | 官方多文档bundle含空文档，适配器重新编码为null；过滤空文档并加入Go回归测试后重试，不关闭校验。 |
 | AX ssh后续命令未执行 | CLI会转发stdin，消耗bash -s剩余脚本；为无交互任务显式加</dev/null，并断言两个runtime-ok输出后才标记验证成功。 |
 | AX初启连接PostgreSQL被拒 | 服务端previous日志确认连接Service 5432被拒，重启1次后Ready稳定；最终两任务及挂起验证通过，保留原始日志，不清空数据库。 |
+| 官方 task-runner 拉取被拒 | 2026-11-28 三台匿名请求均403，ax-server对照请求均200；保留拒绝响应和失败任务记录。确认同版 runner volume 已实际启用后，显式用固定 digest 的 BusyBox 做运行时验证，两个物理节点执行并挂起通过。默认任务镜像仍未恢复匿名访问，实际 Agent 需自选依赖齐全的镜像，不把该短测当完整 Agent 应用验证。 |
 
 恢复原则：
 

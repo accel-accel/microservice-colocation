@@ -1,0 +1,50 @@
+task.ax.io/cloudlab-smoke-cc896053 created
+task.ax.io/cloudlab-smoke-ecc932b3 created
+task.ax.io/cloudlab-smoke-cc896053 resumed
+task.ax.io/cloudlab-smoke-ecc932b3 resumed
+Name:         cloudlab-smoke-cc896053
+Atespace:     default
+UID:          101d69fe-15c2-4730-aba9-42ec63706837
+State:        Working
+Actor:        cloudlab-smoke-cc896053
+Actor UID:    4b96dfe0-7aba-411c-a079-ea316cefda35
+Template:     default/ax-161d0ce6e50e0203
+Attempt:      1
+Session ID:   101d69fe-15c2-4730-aba9-42ec63706837
+Image:        docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+Resources:    cpu=500m memory=512Mi
+Commands:     [sh -c echo cloudlab-agent-smoke; sleep 300]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+runtime-ok
+Linux actor 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+total 0
+drwxrwxrwx    3 1000     1000            60 Nov 28 05:32 .
+drwxr-xr-x    1 root     root           160 Nov 28 05:32 ..
+drwxr-xr-x    2 1000     1000            60 Nov 28 05:32 .ax
+Name:         cloudlab-smoke-ecc932b3
+Atespace:     default
+UID:          6a329793-95b9-4804-8172-d8db81cd7ea8
+State:        Working
+Actor:        cloudlab-smoke-ecc932b3
+Actor UID:    7e120690-1722-4ac8-b9e5-611db4f21b0e
+Template:     default/ax-161d0ce6e50e0203
+Attempt:      1
+Session ID:   6a329793-95b9-4804-8172-d8db81cd7ea8
+Image:        docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+Resources:    cpu=500m memory=512Mi
+Commands:     [sh -c echo cloudlab-agent-smoke; sleep 300]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+runtime-ok
+Linux actor 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+total 0
+drwxrwxrwx    3 1000     1000            60 Nov 28 05:32 .
+drwxr-xr-x    1 root     root           160 Nov 28 05:32 ..
+drwxr-xr-x    2 1000     1000            60 Nov 28 05:32 .ax

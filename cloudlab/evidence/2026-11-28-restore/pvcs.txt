@@ -1,0 +1,4 @@
+NAMESPACE    NAME                 STATUS   VOLUME                        CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE     VOLUMEMODE
+ate-system   data-postgres-0      Bound    cloudlab-substrate-postgres   2Gi        RWO                           <unset>                 9m6s    Filesystem
+ate-system   rustfs-data          Bound    cloudlab-snapshots            8Gi        RWO                           <unset>                 8m44s   Filesystem
+ax-system    data-ax-postgres-0   Bound    cloudlab-ax-postgres          10Gi       RWO                           <unset>                 7m32s   Filesystem

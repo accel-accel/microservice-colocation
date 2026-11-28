@@ -1,5 +1,7 @@
 # CloudLab Task 4–6
 
+组员接手入口：[HANDOFF.md](docs/HANDOFF.md)；可复制的交接消息：[HANDOFF_MESSAGE.md](docs/HANDOFF_MESSAGE.md)。接手现有环境先做文档中的只读检查，下列从零部署命令不是默认接手步骤。
+
 本目录独立于原 kind 实验；不覆盖根 results/、figures/、placements/ 或 microservices-demo。实际进度见 [progress.md](docs/progress.md)，测量与局限见 [experiment-report.md](docs/experiment-report.md)。
 
 ## 安全边界
@@ -47,6 +49,8 @@ cloudlab/scripts/06-verify-cluster.sh
 
 版本固定：Kubernetes 1.37.1 / containerd.io 2.2.x（实测 2.2.6，安装后记录并 hold）/ Flannel v0.28.10 host-gw。必须以预检与 apt 可用版本为准；不自动降级或跨 minor 升级。版本选择与官方依据见 architecture.md 和 experiment-report.md。
 
+Flannel 清单始终来自同一固定版本官方 HTTPS URL；本机下载失败时通过 node0 重试，来源和 SHA256 写入该次结果目录的 `flannel-source.json`。重新分配 CloudLab 节点后，先保留旧配置和网络基线，再建立新实验的基线；旧策略验证标记不能用于新集群。
+
 ## Online Boutique
 
 ```bash
@@ -61,6 +65,8 @@ python3 cloudlab/online-boutique/verify-controls.py
 ```
 
 smoke 为每种行为 1 用户、5 秒预热、20 秒采样，顺序执行，结束停止 Locust。支持 colocate/default/default-b/spread。`scheduler-default` 会把调度限制在两个 worker，保存真实默认调度位置；它与手工固定数据分开。Locust 若未与 frontend 同节点则拒绝用于比较的采样。
+
+恢复环境时使用 `experiment.py smoke --placement colocate --purpose health-check`，采样保留完整记录，但 `analyze.py` 自动收集时会排除这些健康检查。本次2026-11-28恢复短测与11月24日pilot分别归档，不作为性能对照或基线。
 
 单个标准运行（5 用户、60 秒预热、300 秒窗口，0ms）：
 

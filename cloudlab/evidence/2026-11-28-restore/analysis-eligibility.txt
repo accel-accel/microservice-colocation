@@ -1,0 +1,4 @@
+PASS: all 3 restoration runs carry purpose=health-check and are excluded by analyze.load.
+PASS: automatic performance collector still contains exactly 15 runs, all from 2026-11-24.
+PASS: requests.csv/raw.csv/summary.csv hashes were unchanged when annotating new-run metadata.
+No historical kind or CloudLab pilot measurements were modified.

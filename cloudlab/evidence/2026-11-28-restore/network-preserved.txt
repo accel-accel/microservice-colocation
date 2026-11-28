@@ -1,0 +1,3 @@
+All three nodes: original interface addresses and default routes match the NEW experiment baseline.
+Private NIC root qdisc=mq; no netem.
+Locust user_count=0; four AX task records Suspended; two tasks actually executed on node1/node2.

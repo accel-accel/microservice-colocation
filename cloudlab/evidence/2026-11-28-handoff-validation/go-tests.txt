@@ -1,0 +1,8 @@
+=== RUN   TestCredentialsAndRegistry
+--- PASS: TestCredentialsAndRegistry (0.00s)
+=== RUN   TestWorkerNodeAndResources
+--- PASS: TestWorkerNodeAndResources (0.00s)
+=== RUN   TestSkipEmptyApplyDocuments
+--- PASS: TestSkipEmptyApplyDocuments (0.00s)
+PASS
+ok  	github.com/google/ax/cloudlabbootstrap	0.004s

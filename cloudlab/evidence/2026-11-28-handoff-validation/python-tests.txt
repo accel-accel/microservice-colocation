@@ -1,0 +1,28 @@
+test_base_image_requires_live_matching_runner (test_ax_verification.AXVerificationTests.test_base_image_requires_live_matching_runner) ... ok
+test_default_image_is_preserved (test_ax_verification.AXVerificationTests.test_default_image_is_preserved) ... ok
+test_unpinned_base_image_rejected (test_ax_verification.AXVerificationTests.test_unpinned_base_image_rejected) ... ok
+test_analysis_excludes_health_checks_but_keeps_legacy_experiments (test_cloudlab.CloudLabTests.test_analysis_excludes_health_checks_but_keeps_legacy_experiments) ... /home/qiankong/Projects/colocation/cloudlab/online-boutique/analyze.py:22: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpsz6jvuzq/old-experiment/summary.csv' mode='r' encoding='UTF-8'>
+  for r in csv.DictReader(path.open()):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_cni_both_downloads_fail_without_applying (test_cloudlab.CloudLabTests.test_cni_both_downloads_fail_without_applying) ... ok
+test_cni_download_fallback_preserves_pinned_url_and_private_iface (test_cloudlab.CloudLabTests.test_cni_download_fallback_preserves_pinned_url_and_private_iface) ... ok
+test_netem_restore_only_owned_handle (test_cloudlab.CloudLabTests.test_netem_restore_only_owned_handle) ... ok
+test_policy_has_no_cni_installer_or_router (test_cloudlab.CloudLabTests.test_policy_has_no_cni_installer_or_router) ... ok
+test_probe_namespace_accepts_tempfile_underscores (test_cloudlab.CloudLabTests.test_probe_namespace_accepts_tempfile_underscores) ... ok
+test_public_ip_rejected (test_cloudlab.CloudLabTests.test_public_ip_rejected) ... ok
+test_remote_scripts_parse (test_cloudlab.CloudLabTests.test_remote_scripts_parse) ... ok
+test_resource_units (test_cloudlab.CloudLabTests.test_resource_units) ... ok
+test_two_worker_layouts (test_cloudlab.CloudLabTests.test_two_worker_layouts) ... ok
+test_verify_duplicate_fails (test_cloudlab.CloudLabTests.test_verify_duplicate_fails) ... ok
+test_verify_missing_fails (test_cloudlab.CloudLabTests.test_verify_missing_fails) ... ok
+test_verify_ready (test_cloudlab.CloudLabTests.test_verify_ready) ... ok
+test_verify_terminating_fails (test_cloudlab.CloudLabTests.test_verify_terminating_fails) ... ok
+test_verify_unready_fails (test_cloudlab.CloudLabTests.test_verify_unready_fails) ... ok
+test_verify_wrong_node_fails (test_cloudlab.CloudLabTests.test_verify_wrong_node_fails) ... ok
+test_workloads_preserved (test_cloudlab.CloudLabTests.test_workloads_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 4.451s
+
+OK

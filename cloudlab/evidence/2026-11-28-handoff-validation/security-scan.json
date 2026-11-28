@@ -1,0 +1,23 @@
+{
+  "scope": "All reachable Git history plus current CloudLab changed/untracked candidates; no credential values printed.",
+  "history_unique_blobs": 267,
+  "candidate_files": 54,
+  "patterns": [
+    "private_key",
+    "github_token",
+    "api_key",
+    "aws_access_key",
+    "signed_jwt",
+    "kubeconfig_private_key",
+    "literal_bearer"
+  ],
+  "findings": [],
+  "files_over_5MiB": [],
+  "ignored_private_paths_verified": [
+    "cloudlab/config/nodes.env",
+    "cloudlab/.state/known_hosts",
+    "cloudlab/agent-executor/vendor/ax-rc/go.mod"
+  ],
+  "public_topology": "SSH hostnames and RFC1918 deployment topology intentionally included per handoff request.",
+  "limits": "Pattern and structured Secret scan plus manual review; not a guarantee against every possible secret format."
+}

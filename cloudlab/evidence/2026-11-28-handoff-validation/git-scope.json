@@ -1,0 +1,30 @@
+{
+  "initial_head": "33d08cd33ccd3dec68fc503ccbf33ad823783901",
+  "branch": "cloudlab-task4-6-20261124",
+  "repository": "https://github.com/qiankong1224/microservice-colocation",
+  "protected_refs": {
+    "main": "1edbf1b7ab5bc99696a8beb5b6f05d256bb9a023",
+    "task4-done": "483482bb81767d2e0cc3ee11dff93423a9007947",
+    "task4-done^{}": "6a2de4737d579ff3783a9d0cfc6d10a35dc8ff00"
+  },
+  "excluded_worktree_paths": [
+    ".gitignore",
+    "analysis/plot_model_vs_measured.py",
+    "results/figures/model_vs_measured_10ms.pdf",
+    "results/figures/model_vs_measured_10ms.png",
+    "results/figures/model_vs_measured_10ms.svg",
+    "results/figures/model_vs_measured_5ms.pdf",
+    "results/figures/model_vs_measured_5ms.png",
+    "results/figures/model_vs_measured_5ms.svg",
+    "results/figures/model_vs_measured_checks.txt",
+    "results/figures/model_vs_measured_ppt.pdf",
+    "results/figures/model_vs_measured_ppt.png",
+    "results/figures/model_vs_measured_ppt.svg",
+    "results/figures/rpc_prediction_comparison.pdf",
+    "results/figures/rpc_prediction_comparison.png",
+    "results/figures/rpc_prediction_comparison.svg",
+    "results/figures/rpc_prediction_comparison_checks.txt",
+    "results/model_vs_measured.csv"
+  ],
+  "scope": "Only CloudLab recovery, validation evidence and handoff; no Task7/8 implementation; no cluster mutation."
+}

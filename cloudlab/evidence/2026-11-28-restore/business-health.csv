@@ -1,0 +1,4 @@
+behavior,main_request,N,fail,users,warmup_s,duration_s,extra_rtt_ms,scope
+BrowseProductUser,BrowseProduct,13,0,1,5,20,0,restore health only; AX installation overlapped; not a performance baseline
+ViewCartUser,ViewCart,24,0,1,5,20,0,restore health only; AX installation overlapped; not a performance baseline
+CheckoutUser,Checkout:total,13,0,1,5,20,0,restore health only; AX installation overlapped; not a performance baseline

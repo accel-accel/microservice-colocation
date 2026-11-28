@@ -1,0 +1,30 @@
+[
+  {
+    "task": "cloudlab-smoke-cc896053",
+    "worker_ip": "10.244.2.18",
+    "physical_node": "node2",
+    "event": {
+      "time": "2026-11-28T05:32:14.493063212Z",
+      "level": "INFO",
+      "msg": "task successfully resumed",
+      "name": "cloudlab-smoke-cc896053",
+      "actor": "cloudlab-smoke-cc896053",
+      "workerIP": "10.244.2.18",
+      "workspaceReady": true
+    }
+  },
+  {
+    "task": "cloudlab-smoke-ecc932b3",
+    "worker_ip": "10.244.1.20",
+    "physical_node": "node1",
+    "event": {
+      "time": "2026-11-28T05:32:16.17300139Z",
+      "level": "INFO",
+      "msg": "task successfully resumed",
+      "name": "cloudlab-smoke-ecc932b3",
+      "actor": "cloudlab-smoke-ecc932b3",
+      "workerIP": "10.244.1.20",
+      "workspaceReady": true
+    }
+  }
+]

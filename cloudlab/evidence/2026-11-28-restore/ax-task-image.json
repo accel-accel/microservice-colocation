@@ -1,0 +1,7 @@
+{
+  "selected_image": "docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec",
+  "release_default_image": "ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c",
+  "override": true,
+  "runner_volume_image": "ghcr.io/google/ax/ax-runner-volume@sha256:ac849f8357ac5b412d2d35d9076ef94b00557399d95c52c62353954e2101be07",
+  "scope": "Runtime smoke only; an override does not repair access to the release default image."
+}

@@ -1,0 +1,44 @@
+{
+  "BrowseProductUser": {
+    "environment": "cloudlab",
+    "placement": "colocate",
+    "class": "BrowseProductUser",
+    "delay_ms": 0,
+    "rep": 1,
+    "users": 1,
+    "warmup_s": 5,
+    "duration_s": 20,
+    "measure_start_unix": 1795843559.5914028,
+    "mean_wait_s": 1.0,
+    "purpose": "health-check",
+    "purpose_note": "Restoration health validation; AX installation overlapped; excluded from performance analysis."
+  },
+  "CheckoutUser": {
+    "environment": "cloudlab",
+    "placement": "colocate",
+    "class": "CheckoutUser",
+    "delay_ms": 0,
+    "rep": 1,
+    "users": 1,
+    "warmup_s": 5,
+    "duration_s": 20,
+    "measure_start_unix": 1795843676.8098423,
+    "mean_wait_s": 1.0,
+    "purpose": "health-check",
+    "purpose_note": "Restoration health validation; AX installation overlapped; excluded from performance analysis."
+  },
+  "ViewCartUser": {
+    "environment": "cloudlab",
+    "placement": "colocate",
+    "class": "ViewCartUser",
+    "delay_ms": 0,
+    "rep": 1,
+    "users": 1,
+    "warmup_s": 5,
+    "duration_s": 20,
+    "measure_start_unix": 1795843618.5194874,
+    "mean_wait_s": 1.0,
+    "purpose": "health-check",
+    "purpose_note": "Restoration health validation; AX installation overlapped; excluded from performance analysis."
+  }
+}

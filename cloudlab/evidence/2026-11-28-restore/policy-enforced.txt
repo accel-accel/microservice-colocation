@@ -1,0 +1,2 @@
+namespace=cl-policy-132f8685
+node2 client -> node1 server 10.244.1.12:8080: allowed before policy; denied after policy

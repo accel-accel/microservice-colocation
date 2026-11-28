@@ -1,0 +1,121 @@
+{
+  "experiment": "qiankong-328471",
+  "verified_at_utc": "2026-11-28T05:34:51.450776+00:00",
+  "ssh_nodes": {
+    "node0": {
+      "ssh": "qiankong@c220g5-111325.wisc.cloudlab.us",
+      "port": 22,
+      "internal_ip": "10.10.1.1"
+    },
+    "node1": {
+      "ssh": "qiankong@c220g5-111332.wisc.cloudlab.us",
+      "port": 22,
+      "internal_ip": "10.10.1.2"
+    },
+    "node2": {
+      "ssh": "qiankong@c220g5-111331.wisc.cloudlab.us",
+      "port": 22,
+      "internal_ip": "10.10.1.3"
+    }
+  },
+  "expires_at_from_screenshot": "2026-11-29T04:53:00+08:00",
+  "nodes_ready": 3,
+  "kubernetes": "1.37.1",
+  "containerd": "2.2.6",
+  "flannel": "v0.28.10 host-gw",
+  "ax": "v0.4.0-rc.1",
+  "substrate": "v1.0.0",
+  "public_addresses_and_default_routes": "unchanged from this experiment pre-deployment baseline",
+  "private_interface": "enp94s0f1np1",
+  "netem_applied": false,
+  "full_batch_run": false,
+  "business_health": [
+    {
+      "behavior": "BrowseProductUser",
+      "main_request": "BrowseProduct",
+      "N": 13,
+      "fail": 0,
+      "users": 1,
+      "warmup_s": 5,
+      "duration_s": 20,
+      "extra_rtt_ms": 0,
+      "scope": "restore health only; AX installation overlapped; not a performance baseline"
+    },
+    {
+      "behavior": "ViewCartUser",
+      "main_request": "ViewCart",
+      "N": 24,
+      "fail": 0,
+      "users": 1,
+      "warmup_s": 5,
+      "duration_s": 20,
+      "extra_rtt_ms": 0,
+      "scope": "restore health only; AX installation overlapped; not a performance baseline"
+    },
+    {
+      "behavior": "CheckoutUser",
+      "main_request": "Checkout:total",
+      "N": 13,
+      "fail": 0,
+      "users": 1,
+      "warmup_s": 5,
+      "duration_s": 20,
+      "extra_rtt_ms": 0,
+      "scope": "restore health only; AX installation overlapped; not a performance baseline"
+    }
+  ],
+  "business_main_samples": 50,
+  "business_failures": 0,
+  "performance_comparison_run": false,
+  "locust_user_count": 0,
+  "runtime_success_tasks": [
+    {
+      "task": "cloudlab-smoke-cc896053",
+      "physical_node": "node2",
+      "worker_ip": "10.244.2.18"
+    },
+    {
+      "task": "cloudlab-smoke-ecc932b3",
+      "physical_node": "node1",
+      "worker_ip": "10.244.1.20"
+    }
+  ],
+  "all_task_records_suspended": 4,
+  "runtime_tasks_executed_successfully": 2,
+  "task_image": {
+    "selected_image": "docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec",
+    "release_default_image": "ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c",
+    "override": true,
+    "runner_volume_image": "ghcr.io/google/ax/ax-runner-volume@sha256:ac849f8357ac5b412d2d35d9076ef94b00557399d95c52c62353954e2101be07",
+    "scope": "Runtime smoke only; an override does not repair access to the release default image."
+  },
+  "known_limitation": "Release ax-task-runner anonymous pull returns HTTP403 on all three nodes; runtime verified with explicit BusyBox digest and matching official runner volume. Server default image unchanged. No LLM/Task7/migration validation.",
+  "local_python_tests": 20,
+  "go_bootstrap_tests": 3,
+  "initial_failures": [
+    "Flannel download timed out; same pinned URL succeeded on retry",
+    "Random tempfile suffix contained underscore; probe namespace now uses safe hexadecimal name",
+    "Default AX task image denied; failed task records retained and suspended"
+  ],
+  "evidence": {
+    "preflight": "cloudlab/results/check-20261128T051417Z-tf296j4k",
+    "initial_deploy_partial_failure": "cloudlab/results/deploy-20261128T051514Z-jzbmrut0",
+    "cni_recovery": "cloudlab/results/cni-20261128T052139Z-5bn8qhoh",
+    "verify_initial_invalid_namespace": "cloudlab/results/verify-20261128T052211Z-krbk63_p",
+    "cluster_verify": "cloudlab/results/verify-20261128T052342Z-mkza716g",
+    "boutique_deploy": "cloudlab/results/boutique-deploy-colocate-20261128T052227Z-f5wgctvo",
+    "ax_tools": "cloudlab/results/ax-tools-20261128T051642Z-h_0ur0ls",
+    "ax_policy": "cloudlab/results/ax-policy-20261128T052405Z-sk6gxe4g",
+    "ax_storage": "cloudlab/results/ax-storage-20261128T052453Z-l4rqr06k",
+    "ax_deploy": "cloudlab/results/ax-deploy-20261128T052511Z-o2cxtvt8",
+    "ax_verify": "cloudlab/results/ax-verify-20261128T053207Z-0sm_xx9x",
+    "business_smoke": "cloudlab/results/boutique-smoke-colocate-20261128T052536Z-gsmx3yy6",
+    "final_snapshot": "cloudlab/results/resume-final-20261128T053435Z-27i2cdtu"
+  },
+  "health_check_excluded_from_performance_analysis": true,
+  "automatic_performance_collector_rows": 15,
+  "automatic_performance_collector_dates": [
+    "2026-11-24"
+  ],
+  "health_purpose_annotation": "Health-check purpose was added to the three new meta.json files after sampling; requests/raw/summary CSVs were hash-checked unchanged. Future runs support --purpose health-check."
+}

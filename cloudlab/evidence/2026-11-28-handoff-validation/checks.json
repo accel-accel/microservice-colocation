@@ -1,0 +1,17 @@
+{
+  "checked_at_utc": "2026-11-28T05:56:34.923743+00:00",
+  "cluster_mutations": false,
+  "python_syntax_files": 11,
+  "bash_syntax_files": 9,
+  "shellcheck_available": false,
+  "local_markdown_links": 57,
+  "handoff_bash_blocks": 6,
+  "message_characters": 500,
+  "python_tests": 20,
+  "go_tests": 3,
+  "recovery_manifest_files": 31,
+  "historical_data_hashes": "unchanged",
+  "go_initial_attempt": "Official proxy connection timed out before compilation; retained locally.",
+  "go_successful_attempt": "Read-only copy of node0 public module download cache; local offline go test -mod=readonly with pinned go.sum; all 3 tests passed.",
+  "task8_evidence": "AX v0.4.0-rc.1 source and checksum-verified Substrate v1.0.0 module schema; no Task7/8 implementation or scheduling experiment performed."
+}
