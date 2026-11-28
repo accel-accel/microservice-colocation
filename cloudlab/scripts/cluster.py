@@ -284,7 +284,20 @@ def join(c):
 
 def cni(c, out):
     url = f"https://github.com/flannel-io/flannel/releases/download/{c['FLANNEL_VERSION']}/kube-flannel.yml"
-    data = run(['curl', '-fsSL', '--max-time', '60', url], capture_output=True).stdout
+    command = ['curl', '-fsSL', '--max-time', '60', url]
+    delivery = 'controller'
+    try:
+        data = run(command, capture_output=True).stdout
+    except subprocess.CalledProcessError:
+        # A workstation may lose its Internet proxy after reboot. Retrieve the
+        # exact same pinned HTTPS URL via node0; never downgrade TLS or versions.
+        print('Local Flannel download failed; retrying the same official URL via node0', flush=True)
+        data = ssh(c, 'node0', shlex.join(command), capture=True).stdout
+        delivery = 'node0'
+    (out / 'flannel-source.json').write_text(json.dumps({
+        'url': url, 'delivery': delivery,
+        'upstream_sha256': hashlib.sha256(data.encode()).hexdigest(),
+    }, indent=2) + '\n')
     import yaml
     docs = list(yaml.safe_load_all(data))
     for d in docs:
@@ -312,6 +325,11 @@ def cni(c, out):
         ssh(c, node, 'cat /var/lib/cloudlab-colocation/versions.txt', capture=True, sudo=True)
 
 
+def probe_namespace(out):
+    # tempfile suffixes may contain underscores, which Kubernetes DNS labels reject.
+    return 'cl-verify-' + hashlib.sha256(str(out).encode()).hexdigest()[:12]
+
+
 def verify(c, out):
     print(kube(c, ['wait', '--for=condition=Ready', 'nodes', '--all', '--timeout=300s']))
     d = json.loads(kube(c, ['get', 'nodes', '-o', 'json']))
@@ -327,7 +345,7 @@ def verify(c, out):
         v = ssh(c, node, 'cat /var/lib/cloudlab-colocation/versions.txt', capture=True, sudo=True).stdout
         (out / f'{node}-versions.txt').write_text(v)
     # Unique owned namespace; intentionally kept for evidence, no automatic deletion.
-    ns = 'cl-verify-' + out.name.rsplit('-', 1)[-1].lower()
+    ns = probe_namespace(out)
     print(kube(c, ['create', 'namespace', ns]))
     import yaml
     docs = []

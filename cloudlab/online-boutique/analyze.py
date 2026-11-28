@@ -18,6 +18,7 @@ def load(root):
         if not (path.parent/'VALIDATED').exists(): continue
         meta=json.loads((path.parent/'meta.json').read_text())
         assert meta['environment']=='cloudlab'
+        if meta.get('purpose')=='health-check': continue
         for r in csv.DictReader(path.open()):
             for k in ['avg_ms','min_ms','p95_raw_ms','failure_rate']: r[k]=float(r[k])
             for k in ['N','fail','delay_ms','rep','cross_rpc']: r[k]=int(r[k])

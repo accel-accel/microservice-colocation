@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 from pathlib import Path
 import secrets
 import shlex
@@ -18,6 +19,8 @@ HERE=Path(__file__).resolve().parent
 LOCK=json.loads((HERE/'versions.json').read_text())
 PREFIX='/var/lib/cloudlab-colocation/agent-executor'
 AX=PREFIX+'/bin/ax'
+DEFAULT_VERIFY_IMAGE='ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c'
+RUNNER_VOLUME_IMAGE='ghcr.io/google/ax/ax-runner-volume@sha256:ac849f8357ac5b412d2d35d9076ef94b00557399d95c52c62353954e2101be07'
 
 
 def owned_namespace(c,ns):
@@ -165,7 +168,30 @@ export PATH={PREFIX}/bin:$PATH
     cl.network_guard(c)
 
 
+def verification_image(c):
+    image=c.get('AX_VERIFY_TASK_IMAGE','').strip() or DEFAULT_VERIFY_IMAGE
+    if image==DEFAULT_VERIFY_IMAGE:
+        return image
+    if not re.fullmatch(r'[a-z0-9][a-z0-9./:_-]*@sha256:[0-9a-f]{64}',image):
+        raise ValueError('AX_VERIFY_TASK_IMAGE must be an immutable digest reference')
+    # A bare base image works only because the same release's static runner is
+    # mounted read-only. Refuse an override if that live capability is absent.
+    deployment=json.loads(cl.kube(c,['get','deployment','-n','ax-system','ax-server','-o','json']))
+    server=next(x for x in deployment['spec']['template']['spec']['containers'] if x['name']=='ax-server')
+    env={x['name']:x.get('value','') for x in server.get('env',[])}
+    if env.get('AX_RUNNER_VOLUME_IMAGE')!=RUNNER_VOLUME_IMAGE:
+        raise ValueError('A verification base image requires the pinned AX runner volume on the live server')
+    return image
+
+
 def verify(c,out):
+    image=verification_image(c)
+    (out/'task-image.json').write_text(json.dumps({
+        'selected_image':image,'release_default_image':DEFAULT_VERIFY_IMAGE,
+        'override':image!=DEFAULT_VERIFY_IMAGE,'runner_volume_image':RUNNER_VOLUME_IMAGE,
+        'scope':'Runtime smoke only; an override does not repair access to the release default image.',
+    },indent=2)+'\n')
+    print('Runtime verification image: '+image,flush=True)
     commands=f'''export KUBECONFIG=/etc/kubernetes/admin.conf
 {AX} version
 {AX} get tasks
@@ -194,7 +220,7 @@ curl --fail --silent --show-error http://127.0.0.1:18080/healthz
     tasks=[]
     for name in names:
         tasks.append({'apiVersion':'ax.io/v1alpha1','kind':'Task','metadata':{'name':name,'atespace':'default'},'spec':{
-            'profile':{'image':'ghcr.io/google/ax/ax-task-runner@sha256:3a61e70d70cede25cec04c34b2902e2febac08bd78741207101d5c102f6e7a2c',
+            'profile':{'image':image,
                        'resources':{'limits':{'cpu':'500m','memory':'512Mi'}}},
             'commands':['sh','-c','echo cloudlab-agent-smoke; sleep 300'],'debug':True}})
     payload=yaml.safe_dump_all(tasks)

@@ -192,7 +192,8 @@ def record_resources(c,out,label):
     (out/f'deployments-{label}.json').write_text(cl.kube(c,['get','deploy','-n',NS,'-o','json']))
 
 
-def sample(c,name,cls,out,users=1,warmup=5,duration=20,delay=0,rep=1):
+def sample(c,name,cls,out,users=1,warmup=5,duration=20,delay=0,rep=1,purpose='experiment'):
+    assert purpose in ('experiment','health-check'), 'Unknown sample purpose'
     p=placement(name); guard_namespace(c)
     actual,pods=verify(c,p,out)
     assert actual['locust']==actual['frontend'], 'Client must share frontend node for comparison; pin locust first'
@@ -220,7 +221,7 @@ def sample(c,name,cls,out,users=1,warmup=5,duration=20,delay=0,rep=1):
             (out/filename).write_text(http(c,svc,endpoint))
         http(c,svc,'/stop'); started=False; time.sleep(1)
         (out/'raw.csv').write_text(cl.kube(c,['exec','-n',NS,lp,'-c','locust','--','cat','/tmp/raw.csv']))
-        (out/'meta.json').write_text(json.dumps({'environment':'cloudlab','placement':name,'class':cls,'delay_ms':delay,'rep':rep,'users':users,'warmup_s':warmup,'duration_s':duration,'measure_start_unix':begin,'mean_wait_s':1.0},indent=2))
+        (out/'meta.json').write_text(json.dumps({'environment':'cloudlab','placement':name,'class':cls,'delay_ms':delay,'rep':rep,'users':users,'warmup_s':warmup,'duration_s':duration,'measure_start_unix':begin,'mean_wait_s':1.0,'purpose':purpose},indent=2))
         rows=list(csv.DictReader((out/'requests.csv').open()))
         row=next(r for r in rows if r['Name']==MAIN[cls]); n=int(row['Request Count']); fail=int(row['Failure Count'])
         raw=[float(r['response_time_ms']) for r in csv.DictReader((out/'raw.csv').open()) if r['name']==MAIN[cls]][:n]
@@ -248,6 +249,7 @@ def main():
     a.add_argument('--class',dest='cls',choices=list(MAIN),default='BrowseProductUser')
     a.add_argument('--users',type=int,default=5);a.add_argument('--warmup',type=int,default=60);a.add_argument('--duration',type=int,default=300)
     a.add_argument('--delay',type=int,choices=[0,5,10],default=0);a.add_argument('--rep',type=int,default=1)
+    a.add_argument('--purpose',choices=['experiment','health-check'],default='experiment',help='Health checks are excluded from performance analysis')
     args=a.parse_args()
     if args.action=='generate': generate(); return
     p=placement(args.placement)
@@ -261,13 +263,13 @@ def main():
         if args.delay:
             evidence=Path(os.environ.get('CLOUDLAB_NETEM_EVIDENCE','/nonexistent'))
             assert (evidence/'RTT_VERIFIED').read_text().strip()==str(args.delay), 'Use the netem wrapper; measured calibration required'
-        sample(c,args.placement,args.cls,out,args.users,args.warmup,args.duration,args.delay,args.rep)
+        sample(c,args.placement,args.cls,out,args.users,args.warmup,args.duration,args.delay,args.rep,purpose=args.purpose)
     else:
         if args.delay:
             evidence=Path(os.environ.get('CLOUDLAB_NETEM_EVIDENCE','/nonexistent'))
             assert (evidence/'RTT_VERIFIED').read_text().strip()==str(args.delay), 'Use calibrated netem wrapper'
         for cls in MAIN:
-            sub=out/cls; sub.mkdir(); sample(c,args.placement,cls,sub,delay=args.delay)
+            sub=out/cls; sub.mkdir(); sample(c,args.placement,cls,sub,delay=args.delay,purpose=args.purpose)
     (out/'SUCCESS').write_text(args.action+' complete\n')
 
 
