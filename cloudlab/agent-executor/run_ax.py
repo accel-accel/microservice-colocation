@@ -10,6 +10,8 @@ import os
 import subprocess
 import time
 
+from placement import check_layout, task_nodes
+
 AX = "/var/lib/cloudlab-colocation/agent-executor/bin/ax"
 KC = ["kubectl", "--kubeconfig=/etc/kubernetes/admin.conf"]
 IMG = ("docker.io/library/python:3.12-slim@sha256:"
@@ -145,6 +147,10 @@ def run_round(layout, rounds, outdir):
         ax("ssh", t, "--", "sh", "-c",
            "curl -s -m 10 %s/reset > /dev/null; echo ok" % RELAY, check=False)
 
+    placement = task_nodes(tasks)
+    valid, reason = check_layout(placement, layout)
+    print("[placement] %s valid=%s %s" % (layout, valid, reason))
+
     common = "--relay %s --rounds %d --latency-ms 25" % (RELAY, rounds)
     blog = "/tmp/B-%s-%d.out" % (layout, int(time.time()))
     bp = subprocess.Popen([AX, "ssh", "coloc-b", "--", "python3", "/tmp/agent_llm.py",
@@ -161,6 +167,7 @@ def run_round(layout, rounds, outdir):
     except subprocess.TimeoutExpired:
         bp.kill()
     rec = {"layout": layout, "rounds": rounds, "wall_ms": wall, "nodes": nodes,
+           "valid": valid, "placement_reason": reason, "placement": placement,
            "a_out": [l for l in aout.splitlines() if "RESULT" in l][-1:],
            "b_out": open(blog).read().strip().splitlines()[-1:]}
     os.makedirs(outdir, exist_ok=True)

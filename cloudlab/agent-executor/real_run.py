@@ -101,7 +101,7 @@ def push_key(task, script):
 def main():
     rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     ensure_forward()
-    set_pools(split=True)
+    set_pools(split=(len(sys.argv) > 2 and sys.argv[2] != "local"))
     deploy_gateway()
     make_tasks()
     for t in ("coloc-a", "coloc-b"):
